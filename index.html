@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The Village That Remembers You — ModelNexa GameLab</title>
-<meta name="description" content="An AI village where three LLM villagers remember everything you do. Playable free in your browser.">
+<meta name="description" content="An AI village where five LLM villagers remember everything you do. Playable free in your browser.">
 <style>
 :root{--bg:#141832;--card:#1f2450;--card2:#262c5e;--gold:#ffd166;--cream:#fff6e5;--muted:#c9cdf5;--green:#7bf1a8;--pink:#ff8fab}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -137,6 +137,20 @@ h1{background:linear-gradient(90deg,#ffd166,#ff8fab,#7bf1a8,#6ee7ff,#ffd166);bac
  border-color:#fff;box-shadow:0 6px 0 #0006;transform:scale(1.04)}
 #vmap .pin{display:block;font-size:30px;margin-bottom:3px}
 .rel{font-weight:800;color:#ffe9a8}
+/* Open-world village controls */
+#vmap{position:relative;height:320px;border-radius:24px;overflow:hidden;background:radial-gradient(circle at 50% 55%,#ffe9a866,transparent 34%),linear-gradient(160deg,#14532d,#166534 45%,#365314);border:2px solid #ffffff45}
+#vmap:before{content:"🌲 🌳 🌲      🌳 🌲 🌳";position:absolute;inset:8px auto auto 12px;opacity:.75;letter-spacing:18px}
+#vmap button{position:absolute;width:112px;transform:translate(-50%,-50%);padding:9px 5px;font-size:13px;z-index:2}
+#vmap button.here{transform:translate(-50%,-50%) scale(1.05)}
+#playerToken{position:absolute;z-index:5;font-size:34px;transform:translate(-50%,-85%);transition:left .65s ease,top .65s ease;filter:drop-shadow(0 5px 5px #0009);pointer-events:none}
+.questPin{position:absolute;right:-8px;top:-14px;font-size:25px;animation:floaty 1s ease-in-out infinite}
+#dpad{display:grid;grid-template-columns:repeat(3,58px);justify-content:center;gap:6px;margin:8px 0}
+#dpad button{padding:10px;text-align:center;min-height:48px}
+#weatherLine{text-align:center;font-weight:800;color:#ffe9a8;margin:4px 0 8px}
+.mission{background:#00000033;border:1.5px solid #ffffff30;border-radius:16px;padding:13px;margin:9px 0}
+.mission button{width:100%;margin-top:9px;text-align:center;padding:12px}
+body.largeText{font-size:19px}body.largeText #story{font-size:21px}body.largeText button{font-size:19px}
+@media(max-width:560px){#vmap{height:360px}#vmap button{width:96px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -175,13 +189,21 @@ h1{background:linear-gradient(90deg,#ffd166,#ff8fab,#7bf1a8,#6ee7ff,#ffd166);bac
   <div class="label">👇 Choose what to do</div>
   <div id="choices"></div>
   <div class="label">🗺️ Village map — tap a place to walk there</div>
+  <div id="weatherLine"></div>
   <div id="vmap"></div>
+  <div class="small" style="text-align:center">🚶 Walk with the arrows, WASD / arrow keys, or tap a place. ⭐ = current mission</div>
+  <div id="dpad" aria-label="Walk controls">
+    <span></span><button onclick="movePlayer(0,-9)" aria-label="Walk north">⬆️</button><span></span>
+    <button onclick="movePlayer(-9,0)" aria-label="Walk west">⬅️</button>
+    <button onclick="movePlayer(0,9)" aria-label="Walk south">⬇️</button>
+    <button onclick="movePlayer(9,0)" aria-label="Walk east">➡️</button>
+  </div>
   <div id="places"></div>
   <div class="label">⚙️ Game</div>
   <div class="rowBtns">
     <button id="voiceBtn">🔊 Voice: Off</button>
     <button id="sleepBtn">🌙 Sleep</button>
-    <button id="resetBtn">↺ New game</button><button id="soundBtn">🔔 Sound: On</button><button id="musicBtn">🎵 Music: Off</button>
+    <button id="resetBtn">↺ New game</button><button id="largeBtn">🔎 Large text</button><button id="soundBtn">🔔 Sound: On</button><button id="musicBtn">🎵 Music: Off</button>
   </div>
 </div>
 
@@ -189,6 +211,12 @@ h1{background:linear-gradient(90deg,#ffd166,#ff8fab,#7bf1a8,#6ee7ff,#ffd166);bac
   <div class="label" style="margin-top:0">🎯 Your quest</div>
   <div id="questSteps"></div>
   <div id="quest"></div>
+</div>
+
+<div class="card">
+  <div class="label" style="margin-top:0">🧭 AI Director &amp; side missions</div>
+  <div id="director" class="small"></div>
+  <div id="missions"></div><button id="councilBtn" style="width:100%;text-align:center">🏛️ Watch the Village Council (AI villagers talk to each other)</button>
 </div>
 
 <div class="card">
@@ -227,6 +255,8 @@ h1{background:linear-gradient(90deg,#ffd166,#ff8fab,#7bf1a8,#6ee7ff,#ffd166);bac
     <label>Voice ID — Elder Noor</label><input id="voiceNoor" type="text" placeholder="voice_id">
     <label>Voice ID — Zara</label><input id="voiceZara" type="text" placeholder="voice_id">
     <label>Voice ID — Captain Rayan</label><input id="voiceRayan" type="text" placeholder="voice_id">
+    <label>Voice ID — Bilal</label><input id="voiceBilal" type="text" placeholder="voice_id">
+    <label>Voice ID — Amina</label><input id="voiceAmina" type="text" placeholder="voice_id">
     <div class="rowBtns" style="margin-top:16px">
       <button id="saveAi">💾 Save</button>
       <button id="testAi">🧪 Test Gemini</button>
@@ -296,7 +326,7 @@ const PLACES = {
   clinic:{name:"Amina's Clinic",emoji:"🌿🏥",text:"Herbs, warm water and quiet kindness. The village comes here to heal."}
 };
 const QUESTS = [
-  {title:"A Stranger Arrives",text:"Meet all three villagers: Elder Noor, Zara and Captain Rayan. Tell them your name."},
+  {title:"A Stranger Arrives",text:"Meet all five villagers: Elder Noor, Zara, Captain Rayan, Bilal and Amina. Tell them your name."},
   {title:"Herbs for Zara",text:"Zara needs 3 glowing herbs from the Whispering Forest. Gather them, then return to her."},
   {title:"Lights Beyond the Trees",text:"Warn Captain Rayan about what you saw in the forest."},
   {title:"The Elder's Test",text:"Return to Elder Noor. She will judge what kind of friend you have been."},
@@ -310,7 +340,8 @@ function freshState(){
   const npcs={};
   for(const id in NPC_DEFS) npcs[id]={trust:20,met:false,memory:[],mood:"curious"};
   return {playerName:null,day:1,gold:10,rep:0,energy:6,place:"square",active:"noor",
-          quest:0,herbs:0,gifts:0,metCount:0,npcs:npcs,flags:{},brain:["village brain initialised","3 agents loaded: Noor, Zara, Rayan"]};
+          quest:0,herbs:0,gifts:0,metCount:0,npcs:npcs,flags:{},pos:{x:50,y:55},weather:"☀️ Sunny",timeOfDay:"Morning",side:{},inventory:{lantern:false,iron:false},gossipQueue:[],
+          brain:["village brain initialised","5 agents loaded: Noor, Zara, Rayan, Bilal, Amina","AI director watching trust, weather and quests"]};
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(S));}
 function load(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
@@ -320,6 +351,8 @@ for(const _id in NPC_DEFS){if(!S.history[_id])S.history[_id]=[];
   if(!S.npcs[_id])S.npcs[_id]={trust:20,met:false,memory:[],mood:"curious"};}
 if(!S.journal)S.journal=[];
 if(S.gifts===undefined)S.gifts=0;
+if(!S.pos)S.pos={x:50,y:55};if(!S.weather)S.weather="☀️ Sunny";if(!S.timeOfDay)S.timeOfDay="Morning";
+if(!S.side)S.side={};if(!S.inventory)S.inventory={lantern:false,iron:false};if(!S.gossipQueue)S.gossipQueue=[];
 
 /* ============ HELPERS ============ */
 const $=id=>document.getElementById(id);
@@ -328,7 +361,8 @@ let voiceOn=false;
 function think(line){S.brain.push(line);S.brain=S.brain.slice(-9);
   if(/QUEST|STORY|trust|memory stored|first meeting/.test(line)&&S.journal){
     S.journal.push("Day "+S.day+" — "+line);S.journal=S.journal.slice(-30);}}
-function remember(id,fact){const m=S.npcs[id].memory;if(!m.includes(fact))m.push(fact);}
+function remember(id,fact){const m=S.npcs[id].memory;if(!m.includes(fact)){m.push(fact);
+  if(S.gossipQueue&&!S.gossipQueue.includes(fact)&&!Object.values(S.npcs).every(n=>n.memory.includes(fact)))S.gossipQueue.push(fact);}}
 function rememberAll(fact){for(const id in S.npcs)remember(id,fact);}
 function trust(id,delta,why){
   const n=S.npcs[id];n.trust=clamp(n.trust+delta,0,100);
@@ -361,11 +395,12 @@ function render(){
   $("stats").innerHTML=
     '<div class="stat">📅 Day <b>'+S.day+'</b></div>'+
     '<div class="stat">🪙 Gold <b>'+S.gold+'</b></div>'+
-    '<div class="stat">⭐ Reputation <b>'+S.rep+'</b></div>'+
+    '<div class="stat">⭐ Reputation <b>'+S.rep+' '+'★'.repeat(clamp(Math.ceil(S.rep/3),0,5))+'</b></div>'+
     '<div class="stat">⚡ Energy <b>'+S.energy+'/6</b></div>'+
     '<div class="stat">🌿 Herbs <b>'+S.herbs+'</b></div>'+
     '<div class="stat">🎁 Gifts <b>'+(S.gifts||0)+'</b></div>'+
-    '<div class="stat">👤 <b>'+(S.playerName||"Unknown traveller")+'</b></div>';
+    '<div class="stat">👤 <b>'+(S.playerName||"Unknown traveller")+'</b></div>'+
+    '<div class="stat">🎒 <b>'+inventoryText()+'</b></div>';
   $("scene").textContent=PLACES[S.place].emoji;
   $("place").textContent=PLACES[S.place].name;
   const q=QUESTS[Math.min(S.quest,QUESTS.length-1)];
@@ -376,16 +411,20 @@ function render(){
     const n=S.npcs[d.id];
     return '<div class="npc'+(S.active===d.id?' active':'')+'" onclick="talkTo(\''+d.id+'\')">'+
       '<div class="name">'+d.emoji+' '+d.name+' '+moodFace(n.trust)+'</div>'+
-      '<div class="small">'+d.role+' · mood: '+n.mood+' · memories: '+n.memory.length+'</div>'+
+      '<div class="small">'+d.role+' · 📍 '+PLACES[currentPlace(d.id)].name+' · mood: '+n.mood+' · memories: '+n.memory.length+'</div>'+
       '<div class="bar"><i style="width:'+n.trust+'%"></i></div>'+
       '<div class="small">Trust '+n.trust+'/100 · <span class="rel">'+relTitle(n.trust)+'</span></div></div>';
   }).join("");
   $("places").innerHTML=Object.entries(PLACES).map(([id,p])=>
     '<button class="'+(S.place===id?'here':'')+'" onclick="go(\''+id+'\')">'+p.emoji.split("")[0]+" "+p.name+'</button>').join("");
   const vm=$("vmap");
-  if(vm)vm.innerHTML=Object.entries(PLACES).map(([id,pl])=>
-    '<button class="'+(S.place===id?'here':'')+'" onclick="go(\''+id+'\')"><span class="pin">'+
-    pl.emoji+'</span>'+(S.place===id?'📍 ':'')+pl.name+'</button>').join("");
+  if(vm)vm.innerHTML=Object.entries(PLACES).map(([id,pl])=>{
+    const pos=PLACE_POS[id];
+    return '<button class="'+(S.place===id?'here':'')+'" style="left:'+pos.x+'%;top:'+pos.y+'%" onclick="go(\''+id+'\')">'+
+    (questPlace()===id?'<span class="questPin">⭐</span>':'')+'<span class="pin">'+pl.emoji+'</span>'+pl.name+'</button>';
+  }).join("")+'<div id="playerToken" style="left:'+S.pos.x+'%;top:'+S.pos.y+'%">🚶</div>';
+  const wl=$("weatherLine");if(wl)wl.textContent=S.weather+" · "+S.timeOfDay+" · Day "+S.day;
+  renderMissions();
   $("brain").textContent=S.brain.map(l=>"› "+l).join("\n");
   const ad=NPC_DEFS[S.active],an=S.npcs[S.active];
   const insp=$("inspector");
@@ -405,12 +444,12 @@ function render(){
                                                 :"<div>Your story will be written here.</div>";
   const avgT=Math.round(Object.values(S.npcs).reduce((a,n)=>a+n.trust,0)/Object.keys(S.npcs).length);
   const ach=[
-    ["👋 First Hello",S.metCount>=1],["🧑‍🤝‍🧑 Met the Whole Village",S.metCount>=3],
+    ["👋 First Hello",S.metCount>=1],["🧑‍🤝‍🧑 Met the Whole Village",S.metCount>=5],
     ["📛 A Name Remembered",!!S.playerName],["🌿 Herb Hero",S.quest>=2],
     ["⚠️ Village Warned",S.quest>=3],["🏆 Friend of the Village",S.quest>=4],
     ["🔐 Secret Keeper",Object.values(S.npcs).some(n=>n.trust>=50)],
     ["🗝️ Brass Key Found",!!S.flags.keyTaken],["💛 Beloved (avg trust 70+)",avgT>=70],
-    ["🌅 Three Days in the Village",S.day>=3]];
+    ["🌅 Three Days in the Village",S.day>=3],["🏛️ Village Council Witness",!!S.flags.councilSeen],["🏆 Chose Your Ending",!!S.flags.ending]];
   const done=ach.filter(a=>a[1]).length;
   $("achievements").innerHTML="<h3>🏅 Achievements "+done+"/"+ach.length+"</h3>"+
     ach.map(a=>'<div class="small" style="opacity:'+(a[1]?"1":".45")+'">'+(a[1]?"✅":"⬜")+" "+a[0]+"</div>").join("")+
@@ -428,20 +467,20 @@ function choices(list){
 
 /* ============ AI SETTINGS / LLM BRAINS / ELEVENLABS (Version 1) ============ */
 const AI_KEY="village-ai-settings-v1";
-let AI={backendUrl:"",geminiKey:"",geminiModel:"gemini-2.5-flash",elevenKey:"",voiceNoor:"",voiceZara:"",voiceRayan:""};
+let AI={backendUrl:"",geminiKey:"",geminiModel:"gemini-2.5-flash",elevenKey:"",voiceNoor:"",voiceZara:"",voiceRayan:"",voiceBilal:"",voiceAmina:""};
 try{Object.assign(AI,JSON.parse(localStorage.getItem(AI_KEY)||"{}"));}catch(e){}
 function aiStatus(msg){const el=$("aiStatus");if(el)el.textContent=msg;}
 function fillAiForm(){
   const _bu=$("backendUrl");if(_bu)_bu.value=AI.backendUrl||"";$("geminiKey").value=AI.geminiKey||"";$("geminiModel").value=AI.geminiModel||"gemini-2.5-flash";
   $("elevenKey").value=AI.elevenKey||"";$("voiceNoor").value=AI.voiceNoor||"";
-  $("voiceZara").value=AI.voiceZara||"";$("voiceRayan").value=AI.voiceRayan||"";
+  $("voiceZara").value=AI.voiceZara||"";$("voiceRayan").value=AI.voiceRayan||"";$("voiceBilal").value=AI.voiceBilal||"";$("voiceAmina").value=AI.voiceAmina||"";
   aiStatus(AI.backendUrl?"🧠 LLM brain: BACKEND ON ("+AI.backendUrl+"). Judges need no key." : AI.geminiKey?"🧠 LLM brain: ON ("+AI.geminiModel+"). Talk freely to any villager."
                          :"🧠 LLM brain: OFF — local brain answering. Add a Gemini key to switch it on.");
 }
 function readAiForm(){
   AI={backendUrl:($("backendUrl")?$("backendUrl").value.trim().replace(/\/$/,""):""),geminiKey:$("geminiKey").value.trim(),geminiModel:$("geminiModel").value.trim()||"gemini-2.5-flash",
       elevenKey:$("elevenKey").value.trim(),voiceNoor:$("voiceNoor").value.trim(),
-      voiceZara:$("voiceZara").value.trim(),voiceRayan:$("voiceRayan").value.trim()};
+      voiceZara:$("voiceZara").value.trim(),voiceRayan:$("voiceRayan").value.trim(),voiceBilal:$("voiceBilal").value.trim(),voiceAmina:$("voiceAmina").value.trim()};
   localStorage.setItem(AI_KEY,JSON.stringify(AI));
 }
 function backendBase(){
@@ -490,6 +529,7 @@ async function llmTalk(raw){
     "Player name: "+(S.playerName||"unknown traveller")+". Day: "+S.day+". Your trust in player: "+n.trust+"/100. Your mood: "+n.mood+".",
     "Your memories of the player: "+(n.memory.length?n.memory.join("; "):"none yet")+". Use these memories naturally when relevant.",
     "Current village quest: "+q.title+" — "+q.text,
+    "World now: "+S.weather+", "+S.timeOfDay+", player at "+PLACES[S.place].name+", inventory: "+inventoryText()+". Village gossip waiting to spread: "+(S.gossipQueue.join("; ")||"none")+".",
     secretRule,
     "Recent conversation: "+(S.history[id].slice(-6).map(m=>m.role+": "+m.text).join(" | ")||"none"),
     'Answer ONLY with JSON: {"reply":"what you say aloud","trust_delta":integer -8..8,"memory_fact":"one short fact to remember about the player, or empty","player_name":"player name if they just told you, else empty","mood":"wary|curious|friendly|warm"}'
@@ -521,7 +561,7 @@ async function elevenSpeak(text){
     await new Audio(URL.createObjectURL(blob)).play();
     return true;
   }
-  const voiceId={noor:AI.voiceNoor,zara:AI.voiceZara,rayan:AI.voiceRayan}[S.active];
+  const voiceId={noor:AI.voiceNoor,zara:AI.voiceZara,rayan:AI.voiceRayan,bilal:AI.voiceBilal,amina:AI.voiceAmina}[S.active];
   if(!AI.elevenKey||!voiceId)return false;
   const res=await fetch("https://api.elevenlabs.io/v1/text-to-speech/"+encodeURIComponent(voiceId),{
     method:"POST",
@@ -534,14 +574,122 @@ async function elevenSpeak(text){
   return true;
 }
 
+/* ============ OPEN WORLD, AI DIRECTOR & SIDE MISSIONS ============ */
+const PLACE_POS={square:{x:50,y:55},market:{x:79,y:34},gate:{x:17,y:29},forest:{x:82,y:79},well:{x:34,y:80},forge:{x:18,y:63},clinic:{x:63,y:17}};
+function questPlace(){return S.quest===0?"square":S.quest===1?(S.herbs>=3?"market":"forest"):S.quest===2?"gate":"square";}
+function inventoryText(){const items=[];if(S.inventory.lantern)items.push("🏮 Lantern");if(S.inventory.iron)items.push("⛏️ Iron");if(S.flags.keyTaken)items.push("🗝️ Brass key");if(S.gifts)items.push("🎁 x"+S.gifts);return items.length?items.join(" · "):"Empty bag";}
+window.movePlayer=function(dx,dy){
+  S.pos.x=clamp(S.pos.x+dx,5,95);S.pos.y=clamp(S.pos.y+dy,8,94);
+  let nearest=null,best=999;
+  for(const id in PLACE_POS){const d=Math.hypot(S.pos.x-PLACE_POS[id].x,S.pos.y-PLACE_POS[id].y);if(d<best){best=d;nearest=id;}}
+  think("player walked → x"+Math.round(S.pos.x)+", y"+Math.round(S.pos.y));
+  if(best<=15&&nearest!==S.place){go(nearest);return;}
+  say("🚶 Walking","You walk the village paths. Nearest place: "+PLACES[nearest].name+". Follow the ⭐ for your mission.");
+  render();
+};
+document.addEventListener("keydown",e=>{
+  if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  const k=e.key.toLowerCase();
+  if(k==="arrowup"||k==="w"){e.preventDefault();movePlayer(0,-9);}
+  else if(k==="arrowdown"||k==="s"){e.preventDefault();movePlayer(0,9);}
+  else if(k==="arrowleft"||k==="a"){e.preventDefault();movePlayer(-9,0);}
+  else if(k==="arrowright"||k==="d"){e.preventDefault();movePlayer(9,0);}
+});
+function directorText(){
+  const lowest=Object.values(NPC_DEFS).sort((a,b)=>S.npcs[a.id].trust-S.npcs[b.id].trust)[0];
+  const q=QUESTS[Math.min(S.quest,QUESTS.length-1)];
+  return "🤖 <b>AI Director:</b> Follow ⭐ to <b>"+PLACES[questPlace()].name+"</b> for “"+q.title+"”. "+
+    lowest.name+" trusts you least ("+S.npcs[lowest.id].trust+"/100) — a gift or side mission will help. Weather: "+S.weather+".";
+}
+const SIDE_MISSIONS=[
+ {id:"forge",icon:"⚒️",title:"Bilal needs iron",text:"Go to Bilal's Forge, collect iron, then bring it to Bilal. Reward: +12 gold, Bilal trust.",place:"forge"},
+ {id:"clinic",icon:"🌿",title:"Amina needs medicine herbs",text:"Give Amina 2 herbs at the Clinic. Reward: +10 gold, Amina trust.",place:"clinic"},
+ {id:"patrol",icon:"🛡️",title:"Rayan's patrol",text:"Visit the Gate, then the Forest, then report to Captain Rayan. Reward: reputation +1.",place:"gate"},
+ {id:"market",icon:"🧺",title:"Help Zara's stall",text:"Work one busy hour at Zara's Market (1 energy). Reward: +9 gold, Zara trust.",place:"market"}
+];
+function renderMissions(){
+  const d=$("director");if(d)d.innerHTML=directorText();
+  const m=$("missions");if(!m)return;
+  m.innerHTML=SIDE_MISSIONS.map(x=>{
+    const st=S.side[x.id]||"new";
+    const label=st==="done"?"✅ Done today":st==="active"?"▶️ Continue mission":"🎯 Start mission";
+    return '<div class="mission"><b>'+x.icon+" "+x.title+'</b><div class="small">'+x.text+'</div>'+
+      '<button '+(st==="done"?"disabled":"")+' onclick="sideMission(\''+x.id+'\')">'+label+'</button></div>';
+  }).join("");
+}
+window.sideMission=function(id){
+  const st=S.side[id]||"new";
+  if(id==="forge"){
+    if(st==="new"){S.side[id]="active";go("forge");say("⚒️ Bilal","“Iron is stacked by the wall. Take one piece, work the bellows, then bring it to me.”");}
+    else if(!S.inventory.iron){if(!spendEnergy())return;S.inventory.iron=true;say("⛏️ Forge","You work the bellows and shape a clean piece of iron. Now press Continue to give it to Bilal.");}
+    else{S.inventory.iron=false;S.side[id]="done";S.gold+=12;trust("bilal",10,"helped at the forge");remember("bilal","worked honestly at my forge");rememberAll("helped Bilal at the forge");say("⚒️ Bilal","“Good iron. Better hands. Twelve gold — earned, not given.”");}
+  }else if(id==="clinic"){
+    if(st==="new"){S.side[id]="active";go("clinic");say("🌿 Amina","“Two glowing herbs would help today's patients. Bring them when you can.”");}
+    else if(S.herbs>=2){S.herbs-=2;S.side[id]="done";S.gold+=10;trust("amina",12,"brought medicine herbs");remember("amina","brought herbs for my patients");rememberAll("helped Amina heal the village");say("🌿 Amina","“These will ease real pain tonight. The village thanks you.” +10 gold.");}
+    else say("🌿 Amina","“You have "+S.herbs+" herbs. I need 2 from the Whispering Forest.”");
+  }else if(id==="patrol"){
+    if(st==="new"){S.side[id]="gate";go("gate");say("🛡️ Captain Rayan","“Patrol route: Gate first — done. Now check the Whispering Forest, then report back.”");}
+    else if(st==="gate"){S.side[id]="forest";go("forest");say("🌲 Patrol","The forest is quiet. No strange lights. Return to Captain Rayan at the Gate and press Continue.");}
+    else{S.side[id]="done";S.rep+=1;trust("rayan",10,"completed village patrol");remember("rayan","patrolled the village with care");rememberAll("kept the village safe on patrol");go("gate");say("🛡️ Captain Rayan","“Clear report, steady feet. The village sleeps safer because of you.” +1 reputation.");}
+  }else if(id==="market"){
+    if(st==="new"){S.side[id]="active";go("market");say("🧑‍🌾 Zara","“Busy hour! Weigh dates, smile, and do not let the goat eat the cloth. Press Continue when ready.”");}
+    else{if(!spendEnergy())return;S.side[id]="done";S.gold+=9;trust("zara",9,"helped at the market stall");remember("zara","helped me during the busy market hour");rememberAll("helped Zara at the market");say("🧑‍🌾 Zara","“You sell like family! Nine gold and my thanks.”");}
+  }
+  think("side mission "+id+" → "+(S.side[id]||"new"));render();
+};
+function buyLantern(){
+  if(S.gold<12){say("🧑‍🌾 Zara","A lantern is 12 gold, friend.");placeChoices();return;}
+  S.gold-=12;S.inventory.lantern=true;remember("zara","bought a lantern for the forest");
+  say("🏮 Market","Lantern bought! In the forest it helps you find bonus herbs.");placeChoices();render();
+}
+
+/* NPC daily schedules: the world moves even when you are not talking */
+const NPC_SCHEDULE={
+ noor:{Morning:"square",Afternoon:"clinic",Evening:"square"},
+ zara:{Morning:"market",Afternoon:"market",Evening:"square"},
+ rayan:{Morning:"gate",Afternoon:"forest",Evening:"gate"},
+ bilal:{Morning:"forge",Afternoon:"forge",Evening:"market"},
+ amina:{Morning:"clinic",Afternoon:"forest",Evening:"clinic"}
+};
+function currentPlace(id){return (NPC_SCHEDULE[id]&&NPC_SCHEDULE[id][S.timeOfDay])||NPC_DEFS[id].place;}
+window.villageCouncil=function(){
+  const facts=[...new Set(Object.values(S.npcs).flatMap(n=>n.memory))];
+  const fact=facts.length?facts[facts.length-1]:"arrived as a stranger";
+  const avg=Math.round(Object.values(S.npcs).reduce((a,n)=>a+n.trust,0)/5);
+  const lines=[
+    "🧕 Elder Noor: “We gather because the village remembers. Latest deed: "+(S.playerName||"the traveller")+" "+fact+".”",
+    "🧑‍🌾 Zara: “Trust across the village is "+avg+"/100. Good deeds are good business.”",
+    "🛡️ Captain Rayan: “Weather is "+S.weather+". Patrols stay ready.”",
+    "⚒️ Bilal: “Judge hands by work. I have seen enough to keep watching.”",
+    "🌿 Amina: “Memory can heal, if we speak it with kindness.”"
+  ];
+  S.flags.councilSeen=true;think("MULTI-AGENT COUNCIL · 5 agents shared memories · avg trust "+avg);
+  if(S.journal)S.journal.push("Day "+S.day+" — Village Council discussed: you "+fact);
+  say("🏛️ Village Council",lines.join("<br>"));
+  placeChoices();render();
+};
+window.chooseEnding=function(kind){
+  if(S.flags.ending){say("🏆 Ending","Your ending is already written: "+S.flags.ending+". Start a new game to choose another life.");return;}
+  const endings={
+    guardian:{title:"🛡️ Guardian of the Village",text:"You stay beside Captain Rayan. Every night, the gate lantern burns a little brighter because you are there.",rep:3},
+    helper:{title:"🌿 Heart of the Village",text:"You open a small help house beside Amina's clinic. Travellers arrive as strangers and leave as family.",rep:3},
+    traveller:{title:"🌙 The Remembered Traveller",text:"You leave at dawn, but every villager tells your story. Years later, children still ask when you will return.",rep:2}
+  };
+  const e=endings[kind];S.flags.ending=e.title;S.rep+=e.rep;rememberAll("chose the ending: "+e.title);
+  think("ENDING CHOSEN: "+e.title);confetti();fanfare();
+  say(e.title,e.text+" Final reputation: "+S.rep+". Screenshot your score below!");
+  placeChoices();render();
+};
+
 /* ============ CORE ACTIONS ============ */
 function spendEnergy(){
   if(S.energy<=0){say("🌙 Village","You are exhausted. Sleep, and the village will dream of you — and remember.");return false;}
   S.energy--;return true;
 }
 window.go=function(place){
-  S.place=place;
-  const here=Object.values(NPC_DEFS).find(d=>d.place===place);
+  S.place=place;S.pos={x:PLACE_POS[place].x,y:PLACE_POS[place].y};
+  S.timeOfDay=S.timeOfDay==="Morning"?"Afternoon":S.timeOfDay==="Afternoon"?"Evening":"Morning";
+  const here=Object.values(NPC_DEFS).find(d=>currentPlace(d.id)===place);
   if(here)S.active=here.id;
   say("📍 "+PLACES[place].name,PLACES[place].text);
   think("player moved → "+place);
@@ -549,11 +697,12 @@ window.go=function(place){
 };
 function placeChoices(){
   const list=[];
-  const here=Object.values(NPC_DEFS).find(d=>d.place===S.place);
+  const here=Object.values(NPC_DEFS).find(d=>currentPlace(d.id)===S.place);
   if(here)list.push({label:"💬 Talk to "+here.name,fn:()=>talkTo(here.id)});
   if(S.place==="forest")list.push({label:"🌿 Gather glowing herbs (1 energy)",fn:gatherHerbs});
   if(S.place==="well")list.push({label:"🪣 Look into the well",fn:lookWell});
   if(S.place==="market")list.push({label:"🎁 Buy a gift — 8 gold (give to a villager, +trust)",fn:buyGift});
+  if(S.place==="market"&&!S.inventory.lantern)list.push({label:"🏮 Buy a lantern — 12 gold (forest bonus)",fn:buyLantern});
   if(S.place==="market")list.push({label:"🍯 Buy honey cake — 5 gold (+2 energy, Zara +trust)",fn:buyCake});
   list.push({label:"👀 Look around and listen",fn:()=>{
     const rumours=["A child whispers: “The stranger helped Zara!”","Two farmers argue about the lights in the forest.",
@@ -565,7 +714,8 @@ function placeChoices(){
 }
 function gatherHerbs(){
   if(!spendEnergy()){placeChoices();return;}
-  S.herbs++;think("player gathered herbs → "+S.herbs);
+  S.herbs++;if((S.inventory.lantern||/Rain/.test(S.weather))&&Math.random()<0.35){S.herbs++;think("lantern/weather bonus herb found");}
+  think("player gathered herbs → "+S.herbs);
   if(Math.random()<0.15){S.gold+=15;S.flags.goldenHerb=true;
     setTimeout(()=>say("✨ Golden Herb!","A rare golden herb! Zara buys it on sight. +15 gold. The forest rewards patience."),700);}
   if(S.quest===1&&S.herbs>=3){
@@ -607,13 +757,13 @@ function buyCake(){
 
 /* ============ TALKING TO AGENTS ============ */
 window.talkTo=function(id){
-  S.active=id;S.place=NPC_DEFS[id].place;
+  S.active=id;S.place=currentPlace(id);S.pos={x:PLACE_POS[S.place].x,y:PLACE_POS[S.place].y};
   const d=NPC_DEFS[id],n=S.npcs[id];
   if(!n.met){
-    n.met=true;if(["noor","zara","rayan"].includes(id))S.metCount++;remember(id,"met me for the first time on day "+S.day);
+    n.met=true;S.metCount++;remember(id,"met me for the first time on day "+S.day);
     think(d.name+" first meeting → memory stored");
     say(d.emoji+" "+d.name,"“"+fill(d.greet[0])+"”");
-    if(S.quest===0&&S.metCount>=3){
+    if(S.quest===0&&S.metCount>=5){
       S.quest=1;S.rep+=1;rememberAll("met everyone in the village");
       think("QUEST COMPLETE: A Stranger Arrives → Herbs for Zara");
       setTimeout(()=>{say("🎯 Quest complete!","You met everyone. New quest: Zara needs 3 glowing herbs from the Whispering Forest.");render();},900);
@@ -667,6 +817,11 @@ function npcChoices(id){
       think("STORY COMPLETE · avg trust "+avg);
       npcChoices(id);
     }});
+  }
+  if(S.quest>=4&&!S.flags.ending){
+    list.push({label:"🏆 Ending: Become Guardian of the Village",fn:()=>chooseEnding("guardian")});
+    list.push({label:"🌿 Ending: Become Heart of the Village",fn:()=>chooseEnding("helper")});
+    list.push({label:"🌙 Ending: Leave as the Remembered Traveller",fn:()=>chooseEnding("traveller")});
   }
   list.push({label:"🔐 Ask for a secret (needs 50 trust)",fn:()=>{
     if(n.trust>=50){remember(id,"trusted with my secret");
@@ -751,12 +906,17 @@ const DAILY_EVENTS=[
   {t:"🛡️ Quiet Watch",x:"Captain Rayan reports a peaceful night. “Your warning kept us ready,” he says.",fn:()=>{trust("rayan",4,"kept the village ready");}}
 ];
 $("sleepBtn").onclick=()=>{
-  S.day++;S.energy=6;rememberAll("slept in the village and woke on day "+S.day);
+  const spread=S.gossipQueue&&S.gossipQueue.length?S.gossipQueue.shift():null;
+  if(spread){rememberAll(spread);think("GOSSIP SPREAD overnight: you "+spread);}
+  S.gossipQueue=[];
+  S.day++;S.energy=6;S.timeOfDay="Morning";S.side={};
+  S.weather=["☀️ Sunny","🌧️ Gentle rain","💨 Windy","🌤️ Golden morning"][Math.floor(Math.random()*4)];
+  rememberAll("slept in the village and woke on day "+S.day);
   think("new day "+S.day+" · memories consolidated overnight");
   const ev=DAILY_EVENTS[Math.floor(Math.random()*DAILY_EVENTS.length)];
   ev.fn();think("daily event: "+ev.t);
   if(S.journal)S.journal.push("Day "+S.day+" — "+ev.t);
-  say("🌅 Day "+S.day+" · "+ev.t,"You wake to birdsong. The villagers greet you by "+(S.playerName?"name — “"+S.playerName+"!”":"sight")+". "+ev.x);
+  say("🌅 Day "+S.day+" · "+ev.t,(spread?"Overnight gossip spread: everyone now knows you "+spread+". ":"")+"You wake to birdsong. The villagers greet you by "+(S.playerName?"name — “"+S.playerName+"!”":"sight")+". "+ev.x);
   placeChoices();render();
 };
 $("resetBtn").onclick=()=>{
@@ -770,7 +930,7 @@ $("resetBtn").onclick=()=>{
 /* ============ AI SETTINGS BUTTONS ============ */
 $("saveAi").onclick=()=>{readAiForm();fillAiForm();think("AI settings saved in this browser only");render();};
 $("clearAi").onclick=()=>{localStorage.removeItem(AI_KEY);
-  AI={backendUrl:"",geminiKey:"",geminiModel:"gemini-2.5-flash",elevenKey:"",voiceNoor:"",voiceZara:"",voiceRayan:""};
+  AI={backendUrl:"",geminiKey:"",geminiModel:"gemini-2.5-flash",elevenKey:"",voiceNoor:"",voiceZara:"",voiceRayan:"",voiceBilal:"",voiceAmina:""};
   fillAiForm();think("AI keys cleared");render();};
 $("testAi").onclick=async()=>{
   readAiForm();
@@ -852,6 +1012,7 @@ if(_demo)_demo.onclick=()=>{
     ()=>freeTalk("What do you remember about me?"),
     ()=>talkTo("zara"),
     ()=>go("forest"),
+    ()=>villageCouncil(),
     ()=>{say("🎬 Demo","That is the game: talk, remember, quest, trust. Now you play!");placeChoices();render();}
   ];
   steps.forEach((fn,i)=>setTimeout(fn,i*2600));
@@ -890,6 +1051,10 @@ if(_mb)_mb.onclick=()=>{
     play();musicTimer=setInterval(play,950);
   }else if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
 };
+
+const _council=$("councilBtn");if(_council)_council.onclick=()=>villageCouncil();
+const _large=$("largeBtn");
+if(_large)_large.onclick=()=>{document.body.classList.toggle("largeText");_large.textContent=document.body.classList.contains("largeText")?"🔎 Normal text":"🔎 Large text";};
 
 /* ============ START ============ */
 if(S.playerName||S.metCount>0){

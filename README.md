@@ -11,8 +11,8 @@ Five AI villagers — Elder Noor, Zara the Merchant, Captain Rayan, Bilal the Bl
 everything you do. Each is an **AI agent** with a personality, goals, a trust
 score, a mood and **persistent memory**. Tell them your name, help them, be
 kind or rude: they remember, trust changes, and word spreads through the
-village. Complete the five-stage quest, unlock secrets at 50 trust, earn 10
-achievements, and become Friend of the Village.
+village. Complete the five-stage quest, unlock secrets at 50 trust, earn 12
+achievements, choose one of three endings, and become Friend of the Village.
 
 ## ▶️ How to run
 Open `index.html` in any browser — or play the live demo link.
@@ -34,10 +34,19 @@ testing. Never commit real keys to GitHub.
 | **Local agent brain (our code)** | Intent detection + memory/trust engine that keeps the game playable free with no key, and as fallback if an API fails. |
 | **Web Speech API** | Fallback browser voices when ElevenLabs is not configured. |
 
+## Gameplay systems
+- **Walkable open village:** move your character with on-screen arrows, WASD/arrow keys, or tap-to-walk; a ⭐ mission marker always shows the next objective.
+- **Living world:** villagers follow daily schedules between places; morning/afternoon/evening, changing weather, daily events and overnight gossip propagation.
+- **AI Director:** watches quest, trust and weather, then recommends where to go and who needs attention.
+- **Side missions:** help Bilal at the forge, Amina at the clinic, Rayan on patrol and Zara at the market — refreshed every day.
+- **Multi-agent Village Council:** all five villagers discuss your latest remembered deed and village trust together.
+- **Inventory and consequences:** lantern, iron, gifts and the brass key; reputation stars, relationship levels, secrets and three endings.
+
 ## Architecture
 Single-file HTML/CSS/JavaScript, zero dependencies.
 `NPC agent = personality + trust + mood + memory[] + secret rules`.
-Shared village memory (gossip), quest state machine, achievements, day/energy/
+Shared village memory with overnight gossip propagation, NPC schedules, weather/time,
+AI Director, side missions, inventory, quest state machine, achievements, day/energy/
 gold/reputation systems, live Agent Brain panel, persistent save in
 `localStorage`. LLM and voice sit behind the same agent interface, so either
 can be swapped without touching game logic.
@@ -47,5 +56,5 @@ Original world, characters, story, art and code, built new for this hackathon.
 No characters, art, maps, music or code from GTA or any other game.
 
 ## Roadmap
-More villagers and quests,
-ElevenLabs voice casting per character, and mobile polish.
+More villagers, locations and quests; ElevenLabs voice casting per character;
+cloud saves and a larger walkable world.
