@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Village That Remembers You — ModelNexa GameLab</title>
+<meta name="description" content="An AI village where three LLM villagers remember everything you do. Playable free in your browser.">
+<style>
+:root{--bg:#141832;--card:#1f2450;--card2:#262c5e;--gold:#ffd166;--cream:#fff6e5;--muted:#c9cdf5;--green:#7bf1a8;--pink:#ff8fab}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:radial-gradient(1000px 500px at 50% -80px,#3b437f,var(--bg));color:var(--cream);min-height:100vh}
+.wrap{max-width:780px;margin:0 auto;padding:14px 14px 110px}
+header{text-align:center;padding:10px 4px 4px}
+h1{font-size:clamp(26px,6vw,40px);line-height:1.12;color:var(--gold)}
+.sub{color:var(--muted);margin-top:6px;font-size:16px}
+.team{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--green);margin-top:8px}
+#stats{display:flex;gap:8px;overflow-x:auto;padding:14px 2px;scrollbar-width:none}
+#stats::-webkit-scrollbar{display:none}
+.stat{flex:0 0 auto;background:var(--card);border:1px solid #ffffff2b;border-radius:999px;padding:9px 15px;font-size:15px}
+.stat b{color:var(--gold)}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid #ffffff26;border-radius:24px;padding:18px;margin-bottom:14px;box-shadow:0 14px 34px #00000055}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.step{background:#00000033;border-radius:18px;padding:14px 8px;font-size:14px;line-height:1.4}
+.step .ic{font-size:30px;display:block;margin-bottom:6px}
+#scene{font-size:76px;text-align:center;line-height:1.15;padding-top:6px;filter:drop-shadow(0 10px 18px #0009)}
+#place{text-align:center;font-size:24px;font-weight:800;color:var(--gold);margin:2px 0 12px}
+#story{background:#fff;color:#23234a;border-radius:20px;border-bottom-left-radius:6px;padding:16px 18px;font-size:18px;line-height:1.55;min-height:84px;box-shadow:0 8px 20px #0006}
+#speaker{font-weight:800;color:#6a4cff}
+.label{font-size:13px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:16px 2px 9px}
+#choices{display:grid;gap:10px}
+button{font:inherit;font-size:17px;font-weight:650;cursor:pointer;border:none;border-radius:16px;padding:16px;min-height:56px;background:#ffffff14;color:var(--cream);border:1.5px solid #ffd16666;text-align:left;transition:transform .12s,background .12s}
+button:hover{background:#ffd16633}button:active{transform:scale(.98)}
+#talkRow{position:fixed;left:0;right:0;bottom:0;background:#10122bee;backdrop-filter:blur(10px);padding:12px;border-top:1px solid #ffffff2b;z-index:20}
+#talkInner{max-width:780px;margin:0 auto;display:flex;gap:10px}
+#talk{flex:1;font:inherit;font-size:17px;padding:15px 17px;border-radius:999px;border:2px solid #ffffff40;background:#fff;color:#222;outline:none;min-width:0}
+#talk:focus{border-color:var(--gold)}
+#send{flex:0 0 auto;background:var(--gold);color:#2a1d00;font-weight:900;border-radius:999px;padding:15px 24px;text-align:center}
+#places{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:9px}
+#places button{text-align:center;font-size:15px;padding:13px 8px;min-height:52px}
+#places button.here{background:var(--gold);color:#2a1d00;font-weight:900}
+#questSteps{display:flex;align-items:center;gap:0;margin:4px 0 12px}
+.qdot{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#ffffff1f;color:var(--muted);font-weight:800;border:2px solid #ffffff33}
+.qdot.now{background:var(--gold);color:#2a1d00;border-color:var(--gold);box-shadow:0 0 0 5px #ffd16633}
+.qdot.done{background:var(--green);color:#06351a;border-color:var(--green)}
+.qline{flex:1;height:3px;background:#ffffff2b;border-radius:99px;margin:0 5px}
+#quest{font-size:17px;line-height:1.55}#quest b{color:var(--gold);font-size:19px}
+#npcs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:560px){#npcs{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr 1fr}.step{font-size:12.5px}}
+.npc{background:#00000033;border:2px solid #ffffff22;border-radius:20px;padding:14px;cursor:pointer;text-align:center;transition:transform .12s}
+.npc:hover{transform:translateY(-2px)}
+.npc.active{border-color:var(--gold);background:#ffd16622;box-shadow:0 0 0 4px #ffd1662b}
+.npc .name{font-size:17px;font-weight:800;line-height:1.3}
+.bar{height:10px;background:#ffffff24;border-radius:99px;margin:10px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--gold));border-radius:99px;transition:width .4s}
+.small{font-size:13.5px;color:var(--muted);line-height:1.5}
+.rowBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.rowBtns button{text-align:center;font-size:15px;padding:13px 6px}
+details.card{padding:0;overflow:hidden}
+details.card summary{cursor:pointer;list-style:none;padding:18px;font-size:18px;font-weight:800;color:var(--gold)}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary:after{content:'▾';float:right;color:var(--muted)}
+details.card .inside{padding:0 18px 18px}
+#brain{font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.65;white-space:pre-wrap;background:#070a1d;border-radius:16px;padding:14px;color:var(--green);min-height:110px}
+.set label{display:block;font-size:14px;color:var(--muted);margin:13px 0 5px}
+.set input{width:100%;font:inherit;font-size:16px;padding:13px 15px;border-radius:14px;border:1.5px solid #ffffff38;background:#00000040;color:#fff;outline:none}
+.set input:focus{border-color:var(--gold)}
+#aiStatus{font-size:14px;line-height:1.55;margin-top:12px;color:var(--green)}
+footer{text-align:center;color:var(--muted);font-size:13px;line-height:1.6;padding:8px 10px 4px}
+
+/* ===== Version 1 COLORFUL GAME LOOK ===== */
+body{background:linear-gradient(180deg,#1b1055 0%,#3b1d7a 34%,#7b2d8b 62%,#c94f7c 84%,#f2994a 130%);background-attachment:fixed}
+body:before{content:"✨ ⭐ ✨ 🌟 ✨ ⭐ ✨ 🌟 ✨ ⭐ ✨ 🌟 ✨ ⭐ ✨ 🌟 ✨ ⭐ ✨ 🌟 ✨ ⭐ ✨ 🌟 ✨ ⭐ ✨ 🌟 ✨ ⭐ ✨ 🌟 ✨ ⭐ ✨ 🌟 ✨ ⭐ ✨ 🌟 ✨ ⭐ ✨";
+ position:fixed;inset:0;font-size:15px;letter-spacing:26px;line-height:64px;opacity:.35;pointer-events:none;animation:twinkle 2.6s ease-in-out infinite alternate;overflow:hidden}
+@keyframes twinkle{from{opacity:.18}to{opacity:.5}}
+@keyframes floaty{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(1.05)}}
+@keyframes pop{0%{transform:scale(.96);opacity:.4}60%{transform:scale(1.015)}100%{transform:scale(1);opacity:1}}
+@keyframes shine{to{background-position:200% center}}
+h1{background:linear-gradient(90deg,#ffd166,#ff8fab,#7bf1a8,#6ee7ff,#ffd166);background-size:200% auto;
+ -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite;
+ filter:drop-shadow(0 3px 0 #00000066)}
+.card{background:linear-gradient(160deg,#ffffff2e,#ffffff14);backdrop-filter:blur(8px);border:2px solid #ffffff3d}
+.step:nth-child(1){background:linear-gradient(150deg,#ff8fab,#c94f7c)}
+.step:nth-child(2){background:linear-gradient(150deg,#6ee7ff,#4361ee)}
+.step:nth-child(3){background:linear-gradient(150deg,#ffd166,#f2994a);color:#3a2400}
+#scene{animation:floaty 3s ease-in-out infinite;font-size:88px}
+.village{font-size:34px;text-align:center;letter-spacing:4px;margin:2px 0 10px;filter:drop-shadow(0 6px 8px #0008)}
+#story.pop{animation:pop .35s ease}
+#choices button{color:#fff;border:none;box-shadow:0 6px 0 #00000055,0 12px 22px #0006;text-shadow:0 1px 2px #0007}
+#choices button:active{transform:translateY(4px);box-shadow:0 2px 0 #00000055}
+#choices button:nth-child(4n+1){background:linear-gradient(120deg,#ff5d8f,#c9184a)}
+#choices button:nth-child(4n+2){background:linear-gradient(120deg,#4361ee,#7209b7)}
+#choices button:nth-child(4n+3){background:linear-gradient(120deg,#06d6a0,#118ab2)}
+#choices button:nth-child(4n+4){background:linear-gradient(120deg,#f2994a,#e76f51)}
+#places button{background:#ffffff26;border:2px solid #ffffff40}
+#places button.here{background:linear-gradient(120deg,#ffd166,#ff8fab);color:#3a1030;box-shadow:0 5px 0 #0005}
+.npc:nth-child(1){background:linear-gradient(160deg,#7209b7,#3a0ca3)}
+.npc:nth-child(2){background:linear-gradient(160deg,#f2994a,#d62828)}
+.npc:nth-child(3){background:linear-gradient(160deg,#118ab2,#073b4c)}
+.npc .name{font-size:19px;text-shadow:0 2px 3px #0008}
+.npc.active{border-color:#fff;box-shadow:0 0 0 4px #ffd166,0 14px 28px #0008;transform:translateY(-3px) scale(1.02)}
+.stat:nth-child(odd){background:linear-gradient(120deg,#ffd166,#ff8fab);color:#3a1030}
+.stat:nth-child(odd) b{color:#7b1030}
+.stat:nth-child(even){background:linear-gradient(120deg,#6ee7ff,#4361ee)}
+.stat:nth-child(even) b{color:#fff}
+.qdot.now{background:linear-gradient(135deg,#ffd166,#ff5d8f);color:#fff}
+#send{background:linear-gradient(120deg,#06d6a0,#ffd166);box-shadow:0 5px 0 #0006}
+.rowBtns button{background:#ffffff26;border:2px solid #ffffff40}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* ===== Version 1 ===== */
+#intro{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px;
+ background:linear-gradient(180deg,#1b1055e8,#7b2d8be8 60%,#f2994ae8)}
+.introCard{max-width:520px;width:100%;text-align:center;background:#ffffff1f;border:2px solid #ffffff45;
+ border-radius:30px;padding:30px 24px;backdrop-filter:blur(10px);box-shadow:0 24px 60px #0009}
+.introCard input{width:100%;font:inherit;font-size:18px;padding:16px;border-radius:999px;border:2px solid #ffffff55;
+ margin:18px 0 12px;text-align:center;outline:none;color:#222}
+#playBtn{width:100%;background:linear-gradient(120deg,#06d6a0,#ffd166);color:#17301f;font-size:24px;font-weight:900;
+ border-radius:999px;padding:18px;box-shadow:0 7px 0 #0006}
+#demoBtn{width:100%;margin:12px 0;background:#ffffff2b;color:#fff;border-radius:999px;text-align:center}
+#micBtn{flex:0 0 auto;background:linear-gradient(135deg,#ff5d8f,#7209b7);color:#fff;border-radius:50%;
+ width:56px;height:56px;padding:0;font-size:24px;text-align:center}
+#micBtn.listening{animation:floaty .7s ease-in-out infinite;box-shadow:0 0 0 6px #ff5d8f55}
+.npc:nth-child(4){background:linear-gradient(160deg,#e76f51,#7f1d1d)}
+.npc:nth-child(5){background:linear-gradient(160deg,#06d6a0,#065f46)}
+#npcs{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
+#inspector{font-size:15.5px;line-height:1.65}
+#inspector .mem{background:#00000033;border-radius:12px;padding:9px 12px;margin:6px 0}
+#journal div{padding:5px 0;border-bottom:1px dashed #ffffff2b}
+.rowBtns{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+
+/* ===== Version 1 ===== */
+#vmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:9px;margin-bottom:10px}
+#vmap button{text-align:center;padding:14px 6px;font-size:15px;border-radius:18px;
+ background:linear-gradient(160deg,#ffffff30,#ffffff12);border:2px solid #ffffff38}
+#vmap button.here{background:linear-gradient(135deg,#ffd166,#ff8c42);color:#4a2400;
+ border-color:#fff;box-shadow:0 6px 0 #0006;transform:scale(1.04)}
+#vmap .pin{display:block;font-size:30px;margin-bottom:3px}
+.rel{font-weight:800;color:#ffe9a8}
+</style>
+</head>
+<body>
+<div id="intro">
+  <div class="introCard">
+    <div style="font-size:64px">🏡🌙</div>
+    <h1>The Village That<br>Remembers You</h1>
+    <p class="sub">5 AI villagers remember everything you do.<br>Talk, help, earn trust, unlock secrets.</p>
+    <input id="introName" placeholder="Your name (e.g. Muhammad)" maxlength="30">
+    <button id="playBtn">▶️ &nbsp;PLAY</button>
+    <button id="demoBtn">🎬 &nbsp;Watch 30-second demo tour</button>
+    <p class="small">Free to play · No install · Works on mobile</p>
+  </div>
+</div>
+<div class="wrap">
+<header>
+  <h1>🏡 The Village That<br>Remembers You</h1>
+  <div class="sub">Five AI villagers. They remember everything you do.</div>
+  <div class="team">ModelNexa GameLab · Ultimate AI Game Hackathon · Version 1 🌈</div>
+</header>
+
+<div id="stats"></div>
+
+<div class="card">
+  <div class="steps">
+    <div class="step"><span class="ic">👋</span><b>1. Say hello</b><br>Tap a villager below</div>
+    <div class="step"><span class="ic">💬</span><b>2. Talk freely</b><br>“My name is …”</div>
+    <div class="step"><span class="ic">🎯</span><b>3. Do the quest</b><br>Follow the gold card</div>
+  </div>
+</div>
+
+<div class="card">
+  <div id="scene">🌙</div>
+  <div class="village">🏠 🌲 🏡 🕌 🏠 🌳 🏡 🌲</div><div id="place">Village Square</div>
+  <div id="story"></div>
+  <div class="label">👇 Choose what to do</div>
+  <div id="choices"></div>
+  <div class="label">🗺️ Village map — tap a place to walk there</div>
+  <div id="vmap"></div>
+  <div id="places"></div>
+  <div class="label">⚙️ Game</div>
+  <div class="rowBtns">
+    <button id="voiceBtn">🔊 Voice: Off</button>
+    <button id="sleepBtn">🌙 Sleep</button>
+    <button id="resetBtn">↺ New game</button><button id="soundBtn">🔔 Sound: On</button><button id="musicBtn">🎵 Music: Off</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="label" style="margin-top:0">🎯 Your quest</div>
+  <div id="questSteps"></div>
+  <div id="quest"></div>
+</div>
+
+<div class="card">
+  <div class="label" style="margin-top:0">🧑‍🤝‍🧑 Tap a villager to talk</div>
+  <div id="npcs"></div>
+</div>
+
+<div class="card">
+  <div class="label" style="margin-top:0">🔍 Character inspector &amp; village gossip</div>
+  <div id="inspector"></div>
+</div>
+
+<details class="card"><summary>🏅 Achievements, Journal &amp; Agent Brain</summary>
+  <div class="inside">
+    <div id="achievements"></div>
+    <button id="shareBtn" style="width:100%;margin-top:12px;text-align:center">📋 Copy my score to share</button>
+    <div class="label">📖 Village journal</div>
+    <div id="journal" class="small"></div>
+    <div class="label">🧠 Agent Brain — live</div>
+    <div id="brain"></div>
+    <p class="small" style="margin-top:9px">Each villager is an AI agent with personality, trust and persistent memory. With a Gemini key, free-text talk uses a real LLM brain. Without a key, the local brain answers — always free to play.</p>
+  </div>
+</details>
+
+<details class="card set"><summary>🤖 AI Settings — Gemini &amp; ElevenLabs</summary>
+  <div class="inside">
+    <p class="small"><b>Best way (for judges): backend.</b> Keys stay hidden on the server, judges play free with no key. Leave Backend URL empty when the game is deployed on Vercel — it finds <b>/api/chat</b> itself. Browser keys below are only for local testing.</p>
+    <label>Backend URL (empty = same website)</label>
+    <input id="backendUrl" type="text" placeholder="https://your-game.vercel.app">
+    <label>Gemini API key (local testing only)</label>
+    <input id="geminiKey" type="password" placeholder="AIza…" autocomplete="off">
+    <label>Gemini model</label>
+    <input id="geminiModel" type="text" value="gemini-2.5-flash">
+    <label>ElevenLabs API key (character voices)</label>
+    <input id="elevenKey" type="password" placeholder="sk_…" autocomplete="off">
+    <label>Voice ID — Elder Noor</label><input id="voiceNoor" type="text" placeholder="voice_id">
+    <label>Voice ID — Zara</label><input id="voiceZara" type="text" placeholder="voice_id">
+    <label>Voice ID — Captain Rayan</label><input id="voiceRayan" type="text" placeholder="voice_id">
+    <div class="rowBtns" style="margin-top:16px">
+      <button id="saveAi">💾 Save</button>
+      <button id="testAi">🧪 Test Gemini</button>
+      <button id="clearAi">🗑 Clear keys</button>
+    </div>
+    <div id="aiStatus"></div>
+  </div>
+</details>
+
+<footer>Your choices are saved in this browser — close the tab, come back,<br>and the village will still remember you.<br>
+Led by Muhammad Yasir Khan · ModelNexa GameLab · Sajid Khan (team demo support)</footer>
+</div>
+
+<canvas id="confetti"></canvas>
+<div id="talkRow"><div id="talkInner">
+  <input id="talk" placeholder="Talk freely… “My name is Muhammad”">
+  <button id="micBtn" title="Talk with your voice">🎤</button><button id="send">Talk ➤</button>
+</div></div>
+
+<script>
+"use strict";
+/* ============ AGENT DEFINITIONS ============ */
+const NPC_DEFS = {
+  noor:{id:"noor",name:"Elder Noor",emoji:"🧕",role:"Village Elder",place:"square",pitch:.85,
+    trait:"wise, calm, speaks in short lessons",
+    greet:["Ah… a new face under our moon. I am Elder Noor. This village forgets nothing, child.",
+           "You return, {name}. The well water remembers your shadow."],
+    ask:["Ask, and I will answer what the village allows.",
+         "Your questions grow better, {name}. That is a good sign."],
+    secret:"Long ago we buried a brass key beneath the old well. Only a trusted friend of this village may know where."},
+  zara:{id:"zara",name:"Zara the Merchant",emoji:"🧑‍🌾",role:"Market Merchant",place:"market",pitch:1.25,
+    trait:"cheerful, sharp, loves a fair deal",
+    greet:["Welcome, welcome! Zara's stall, best prices in the valley! And you are…?",
+           "{name}! My favourite customer returns. I kept the good dates aside for you."],
+    ask:["Hmm, let me think while I weigh these spices…",
+         "For you, {name}, an honest answer. Always."],
+    secret:"Between us: the forest herbs near the fallen tree sell for triple in the city. Bring me some and we both profit."},
+  rayan:{id:"rayan",name:"Captain Rayan",emoji:"🛡️",role:"Gate Guard",place:"gate",pitch:.7,
+    trait:"serious, loyal, tests strangers",
+    greet:["Halt. Name and business, traveller. I am Captain Rayan, keeper of this gate.",
+           "Stand easy, {name}. The gate is open to friends of the village."],
+    ask:["Speak plainly. I have no time for riddles.",
+         "You have earned plain answers from me, {name}."],
+    secret:"Strange lights were seen beyond the forest last night. If trouble comes, I need someone I trust beside me."},
+  bilal:{id:"bilal",name:"Bilal the Blacksmith",emoji:"⚒️",role:"Village Blacksmith",place:"forge",pitch:.6,
+    trait:"strong, honest, few words, respects hard work",
+    greet:["Mind the sparks. Bilal. I make tools that outlive their owners. Who are you?",
+           "{name}. Good to see you. The forge remembers every hand that helped."],
+    ask:["Ask straight. I answer straight.",
+         "For a friend of the forge, {name}, no secrets in my answers."],
+    secret:"I forged a second brass key years ago and hid it in the forge wall. Only Elder Noor knows."},
+  amina:{id:"amina",name:"Amina the Healer",emoji:"🌿",role:"Village Healer",place:"clinic",pitch:1.35,
+    trait:"gentle, observant, notices feelings before words",
+    greet:["Assalamualaikum. I am Amina. You look tired from the road — sit, drink some water.",
+           "{name}, welcome back. Your heart looks lighter than last time."],
+    ask:["Tell me slowly. I am listening with my whole heart.",
+         "You can ask me anything, {name}. Healing begins with honesty."],
+    secret:"The glowing forest herbs heal the village well water. That is why Zara needs them so badly."}
+};
+const PLACES = {
+  square:{name:"Village Square",emoji:"🌙🏡",text:"Lanterns sway above the square. Elder Noor watches everyone — kindly, and completely."},
+  market:{name:"Zara's Market",emoji:"🧺🍯",text:"Dates, honey, cloth and gossip. Zara hears every rumour in the valley before breakfast."},
+  gate:{name:"The Village Gate",emoji:"🏰🌲",text:"Old stone, older duty. Captain Rayan has guarded this gate for twenty years."},
+  forest:{name:"Whispering Forest",emoji:"🌲🍄",text:"The trees lean close, as if listening. Herbs glow faintly near the fallen tree."},
+  well:{name:"The Old Well",emoji:"🪣✨",text:"Deep, dark, and older than the village itself. Something glints far below…"},
+  forge:{name:"Bilal's Forge",emoji:"⚒️🔥",text:"Fire, iron and honest work. Every tool in the village was born here."},
+  clinic:{name:"Amina's Clinic",emoji:"🌿🏥",text:"Herbs, warm water and quiet kindness. The village comes here to heal."}
+};
+const QUESTS = [
+  {title:"A Stranger Arrives",text:"Meet all three villagers: Elder Noor, Zara and Captain Rayan. Tell them your name."},
+  {title:"Herbs for Zara",text:"Zara needs 3 glowing herbs from the Whispering Forest. Gather them, then return to her."},
+  {title:"Lights Beyond the Trees",text:"Warn Captain Rayan about what you saw in the forest."},
+  {title:"The Elder's Test",text:"Return to Elder Noor. She will judge what kind of friend you have been."},
+  {title:"Friend of the Village 🏆",text:"You finished the story! Keep talking, raise every villager's trust to 100, or start a new game and choose differently."}
+];
+
+/* ============ STATE (persistent memory) ============ */
+const KEY="village-remembers-v1";
+let S;
+function freshState(){
+  const npcs={};
+  for(const id in NPC_DEFS) npcs[id]={trust:20,met:false,memory:[],mood:"curious"};
+  return {playerName:null,day:1,gold:10,rep:0,energy:6,place:"square",active:"noor",
+          quest:0,herbs:0,gifts:0,metCount:0,npcs:npcs,flags:{},brain:["village brain initialised","3 agents loaded: Noor, Zara, Rayan"]};
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));}
+function load(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
+S = load() || freshState();
+if(!S.history)S.history={noor:[],zara:[],rayan:[]};
+for(const _id in NPC_DEFS){if(!S.history[_id])S.history[_id]=[];
+  if(!S.npcs[_id])S.npcs[_id]={trust:20,met:false,memory:[],mood:"curious"};}
+if(!S.journal)S.journal=[];
+if(S.gifts===undefined)S.gifts=0;
+
+/* ============ HELPERS ============ */
+const $=id=>document.getElementById(id);
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+let voiceOn=false;
+function think(line){S.brain.push(line);S.brain=S.brain.slice(-9);
+  if(/QUEST|STORY|trust|memory stored|first meeting/.test(line)&&S.journal){
+    S.journal.push("Day "+S.day+" — "+line);S.journal=S.journal.slice(-30);}}
+function remember(id,fact){const m=S.npcs[id].memory;if(!m.includes(fact))m.push(fact);}
+function rememberAll(fact){for(const id in S.npcs)remember(id,fact);}
+function trust(id,delta,why){
+  const n=S.npcs[id];n.trust=clamp(n.trust+delta,0,100);
+  n.mood=n.trust>=70?"warm":n.trust>=45?"friendly":n.trust>=25?"curious":"wary";
+  think(NPC_DEFS[id].name+" trust "+(delta>=0?"+":"")+delta+" → "+n.trust+" ("+why+")");
+}
+function speak(text){
+  if(!voiceOn)return;
+  if(typeof AI!=="undefined"&&(AI.elevenKey||AI.backendUrl||backendBase()!==null)){
+    elevenSpeak(text.replace(/[“”]/g,"")).then(ok=>{if(!ok)browserSpeak(text);})
+      .catch(()=>browserSpeak(text));
+    return;
+  }
+  browserSpeak(text);
+}
+function browserSpeak(text){
+  if(!("speechSynthesis"in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.replace(/[“”]/g,""));
+  u.pitch=NPC_DEFS[S.active]?NPC_DEFS[S.active].pitch:1;u.rate=.98;
+  speechSynthesis.speak(u);
+}
+function say(speaker,text){const st=$("story");if(st.classList){st.classList.remove("pop");void st.offsetWidth;st.classList.add("pop");}st.innerHTML='<span id="speaker">'+speaker+':</span> '+text;speak(text);}
+function relTitle(trust){return trust>=85?"💛 Family":trust>=65?"🤝 Close friend":trust>=50?"😊 Friend":trust>=35?"🙂 Friendly":trust>=20?"😐 Stranger":"😟 Wary of you";}
+function moodFace(trust){return trust>=65?"😍":trust>=50?"😊":trust>=35?"🙂":trust>=20?"😐":"😟";}
+function fill(t){return t.replaceAll("{name}",S.playerName||"traveller");}
+
+/* ============ RENDER ============ */
+function render(){
+  $("stats").innerHTML=
+    '<div class="stat">📅 Day <b>'+S.day+'</b></div>'+
+    '<div class="stat">🪙 Gold <b>'+S.gold+'</b></div>'+
+    '<div class="stat">⭐ Reputation <b>'+S.rep+'</b></div>'+
+    '<div class="stat">⚡ Energy <b>'+S.energy+'/6</b></div>'+
+    '<div class="stat">🌿 Herbs <b>'+S.herbs+'</b></div>'+
+    '<div class="stat">🎁 Gifts <b>'+(S.gifts||0)+'</b></div>'+
+    '<div class="stat">👤 <b>'+(S.playerName||"Unknown traveller")+'</b></div>';
+  $("scene").textContent=PLACES[S.place].emoji;
+  $("place").textContent=PLACES[S.place].name;
+  const q=QUESTS[Math.min(S.quest,QUESTS.length-1)];
+  const qs=$("questSteps"); if(qs) qs.innerHTML=QUESTS.map((_,i)=>
+    '<span class="qdot'+(i<S.quest?' done':i===S.quest?' now':'')+'">'+(i<S.quest?'✓':i+1)+'</span>').join('<span class="qline"></span>');
+  $("quest").innerHTML="<b>"+q.title+"</b><br><span class='small'>"+q.text+"</span>";
+  $("npcs").innerHTML=Object.values(NPC_DEFS).map(d=>{
+    const n=S.npcs[d.id];
+    return '<div class="npc'+(S.active===d.id?' active':'')+'" onclick="talkTo(\''+d.id+'\')">'+
+      '<div class="name">'+d.emoji+' '+d.name+' '+moodFace(n.trust)+'</div>'+
+      '<div class="small">'+d.role+' · mood: '+n.mood+' · memories: '+n.memory.length+'</div>'+
+      '<div class="bar"><i style="width:'+n.trust+'%"></i></div>'+
+      '<div class="small">Trust '+n.trust+'/100 · <span class="rel">'+relTitle(n.trust)+'</span></div></div>';
+  }).join("");
+  $("places").innerHTML=Object.entries(PLACES).map(([id,p])=>
+    '<button class="'+(S.place===id?'here':'')+'" onclick="go(\''+id+'\')">'+p.emoji.split("")[0]+" "+p.name+'</button>').join("");
+  const vm=$("vmap");
+  if(vm)vm.innerHTML=Object.entries(PLACES).map(([id,pl])=>
+    '<button class="'+(S.place===id?'here':'')+'" onclick="go(\''+id+'\')"><span class="pin">'+
+    pl.emoji+'</span>'+(S.place===id?'📍 ':'')+pl.name+'</button>').join("");
+  $("brain").textContent=S.brain.map(l=>"› "+l).join("\n");
+  const ad=NPC_DEFS[S.active],an=S.npcs[S.active];
+  const insp=$("inspector");
+  if(insp)insp.innerHTML="<b style='font-size:19px'>"+ad.emoji+" "+ad.name+"</b> · "+ad.role+
+    "<br>Personality: "+ad.trait+"<br>Relationship: <span class='rel'>"+relTitle(an.trust)+"</span> · Mood: <b>"+an.mood+"</b> · Trust: <b>"+an.trust+"/100</b>"+
+    (an.trust>=50?" · 🔓 secret unlocked":" · 🔐 secret at 50 trust")+
+    "<div class='label'>🧠 What "+ad.name.split(" ")[0]+" remembers about you</div>"+
+    (an.memory.length?an.memory.map(m=>"<div class='mem'>• You "+m+"</div>").join("")
+                     :"<div class='mem'>Nothing yet — talk and help to make memories.</div>")+
+    "<div class='label'>🗣️ Village gossip (shared by all)</div>"+
+    (()=>{const shared=[...new Set(Object.values(S.npcs).flatMap(n=>n.memory))]
+      .filter(m=>Object.values(S.npcs).filter(n=>n.memory.includes(m)).length>=3);
+      return shared.length?shared.map(m=>"<div class='mem'>• Everyone knows: you "+m+"</div>").join("")
+                          :"<div class='mem'>No gossip yet. Big deeds spread fast here.</div>";})();
+  const jr=$("journal");
+  if(jr)jr.innerHTML=S.journal&&S.journal.length?S.journal.slice().reverse().map(j=>"<div>"+j+"</div>").join("")
+                                                :"<div>Your story will be written here.</div>";
+  const avgT=Math.round(Object.values(S.npcs).reduce((a,n)=>a+n.trust,0)/Object.keys(S.npcs).length);
+  const ach=[
+    ["👋 First Hello",S.metCount>=1],["🧑‍🤝‍🧑 Met the Whole Village",S.metCount>=3],
+    ["📛 A Name Remembered",!!S.playerName],["🌿 Herb Hero",S.quest>=2],
+    ["⚠️ Village Warned",S.quest>=3],["🏆 Friend of the Village",S.quest>=4],
+    ["🔐 Secret Keeper",Object.values(S.npcs).some(n=>n.trust>=50)],
+    ["🗝️ Brass Key Found",!!S.flags.keyTaken],["💛 Beloved (avg trust 70+)",avgT>=70],
+    ["🌅 Three Days in the Village",S.day>=3]];
+  const done=ach.filter(a=>a[1]).length;
+  $("achievements").innerHTML="<h3>🏅 Achievements "+done+"/"+ach.length+"</h3>"+
+    ach.map(a=>'<div class="small" style="opacity:'+(a[1]?"1":".45")+'">'+(a[1]?"✅":"⬜")+" "+a[0]+"</div>").join("")+
+    (S.quest>=4?'<div class="small" style="margin-top:10px;color:#ffd98a">🏆 <b>Final score: '+(S.rep*10+avgT+S.gold)+'</b> — reputation '+S.rep+", avg trust "+avgT+", gold "+S.gold+". Screenshot this for your submission video!</div>":"");
+  save();
+}
+function choices(list){
+  $("choices").innerHTML="";
+  list.forEach(c=>{
+    const b=document.createElement("button");b.textContent=c.label;
+    b.onclick=()=>{c.fn();render();};
+    $("choices").appendChild(b);
+  });
+}
+
+/* ============ AI SETTINGS / LLM BRAINS / ELEVENLABS (Version 1) ============ */
+const AI_KEY="village-ai-settings-v1";
+let AI={backendUrl:"",geminiKey:"",geminiModel:"gemini-2.5-flash",elevenKey:"",voiceNoor:"",voiceZara:"",voiceRayan:""};
+try{Object.assign(AI,JSON.parse(localStorage.getItem(AI_KEY)||"{}"));}catch(e){}
+function aiStatus(msg){const el=$("aiStatus");if(el)el.textContent=msg;}
+function fillAiForm(){
+  const _bu=$("backendUrl");if(_bu)_bu.value=AI.backendUrl||"";$("geminiKey").value=AI.geminiKey||"";$("geminiModel").value=AI.geminiModel||"gemini-2.5-flash";
+  $("elevenKey").value=AI.elevenKey||"";$("voiceNoor").value=AI.voiceNoor||"";
+  $("voiceZara").value=AI.voiceZara||"";$("voiceRayan").value=AI.voiceRayan||"";
+  aiStatus(AI.backendUrl?"🧠 LLM brain: BACKEND ON ("+AI.backendUrl+"). Judges need no key." : AI.geminiKey?"🧠 LLM brain: ON ("+AI.geminiModel+"). Talk freely to any villager."
+                         :"🧠 LLM brain: OFF — local brain answering. Add a Gemini key to switch it on.");
+}
+function readAiForm(){
+  AI={backendUrl:($("backendUrl")?$("backendUrl").value.trim().replace(/\/$/,""):""),geminiKey:$("geminiKey").value.trim(),geminiModel:$("geminiModel").value.trim()||"gemini-2.5-flash",
+      elevenKey:$("elevenKey").value.trim(),voiceNoor:$("voiceNoor").value.trim(),
+      voiceZara:$("voiceZara").value.trim(),voiceRayan:$("voiceRayan").value.trim()};
+  localStorage.setItem(AI_KEY,JSON.stringify(AI));
+}
+function backendBase(){
+  if(AI.backendUrl)return AI.backendUrl;
+  if(typeof location!=="undefined"&&/^https?:$/.test(location.protocol))return "";
+  return null;
+}
+async function geminiGenerate(systemText,userText){
+  const base=backendBase();
+  if(base!==null&&(AI.backendUrl||!AI.geminiKey)){
+    const r=await fetch(base+"/api/chat",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({system:systemText,user:userText})});
+    if(!r.ok)throw new Error("Backend HTTP "+r.status);
+    const d=await r.json();
+    if(!d.text)throw new Error("Empty backend reply");
+    return d.text;
+  }
+  const url="https://generativelanguage.googleapis.com/v1beta/models/"+
+    encodeURIComponent(AI.geminiModel)+":generateContent";
+  const res=await fetch(url,{method:"POST",
+    headers:{"Content-Type":"application/json","x-goog-api-key":AI.geminiKey},
+    body:JSON.stringify({
+      systemInstruction:{parts:[{text:systemText}]},
+      contents:[{role:"user",parts:[{text:userText}]}],
+      generationConfig:{temperature:.85,maxOutputTokens:500,responseMimeType:"application/json"}
+    })});
+  if(!res.ok)throw new Error("Gemini HTTP "+res.status);
+  const data=await res.json();
+  const parts=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts)||[];
+  const text=parts.map(p=>p.text||"").join("").trim();
+  if(!text)throw new Error("Empty Gemini reply");
+  return text;
+}
+async function llmTalk(raw){
+  const id=S.active,d=NPC_DEFS[id],n=S.npcs[id];
+  const q=QUESTS[Math.min(S.quest,QUESTS.length-1)];
+  const qs=$("questSteps"); if(qs) qs.innerHTML=QUESTS.map((_,i)=>
+    '<span class="qdot'+(i<S.quest?' done':i===S.quest?' now':'')+'">'+(i<S.quest?'✓':i+1)+'</span>').join('<span class="qline"></span>');
+  const secretRule=n.trust>=50
+    ? "You trust the player. If they ask about secrets, you may reveal: "+d.secret
+    : "You do NOT fully trust the player yet. Never reveal village secrets. Tell them trust is earned by helping.";
+  const system=[
+    "You are "+d.name+", "+d.role+", in a small fantasy village game called The Village That Remembers You.",
+    "Personality: "+d.trait+". Stay in character always. Reply in 1-3 short sentences, warm and natural.",
+    "Player name: "+(S.playerName||"unknown traveller")+". Day: "+S.day+". Your trust in player: "+n.trust+"/100. Your mood: "+n.mood+".",
+    "Your memories of the player: "+(n.memory.length?n.memory.join("; "):"none yet")+". Use these memories naturally when relevant.",
+    "Current village quest: "+q.title+" — "+q.text,
+    secretRule,
+    "Recent conversation: "+(S.history[id].slice(-6).map(m=>m.role+": "+m.text).join(" | ")||"none"),
+    'Answer ONLY with JSON: {"reply":"what you say aloud","trust_delta":integer -8..8,"memory_fact":"one short fact to remember about the player, or empty","player_name":"player name if they just told you, else empty","mood":"wary|curious|friendly|warm"}'
+  ].join("\n");
+  think(d.name+" → Gemini ("+AI.geminiModel+") thinking…");render();
+  const rawJson=await geminiGenerate(system,"Player says: "+raw);
+  let out;try{out=JSON.parse(rawJson);}catch(e){out={reply:rawJson,trust_delta:0,memory_fact:"",player_name:"",mood:n.mood};}
+  const reply=String(out.reply||"…").slice(0,600);
+  if(out.player_name){S.playerName=String(out.player_name).slice(0,40);rememberAll("told us their name is "+S.playerName);}
+  const delta=clamp(parseInt(out.trust_delta)||0,-8,8);
+  if(delta)trust(id,delta,"LLM judged the conversation");
+  if(out.memory_fact)remember(id,String(out.memory_fact).slice(0,120));
+  if(out.mood&&["wary","curious","friendly","warm"].includes(out.mood))n.mood=out.mood;
+  if(id==="noor"&&n.trust>=50&&/key|well/i.test(reply))S.flags.keyKnown=true;
+  S.history[id].push({role:"player",text:raw.slice(0,200)},{role:d.name,text:reply});
+  S.history[id]=S.history[id].slice(-20);
+  think(d.name+" LLM reply · trust_delta "+delta+" · memory "+(out.memory_fact?"stored":"—"));
+  say(d.emoji+" "+d.name,"“"+reply+"”");
+  npcChoices(id);render();
+}
+async function elevenSpeak(text){
+  const base=backendBase();
+  if(base!==null&&(AI.backendUrl||!AI.elevenKey)){
+    const r=await fetch(base+"/api/voice",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({npc:S.active,text:text.slice(0,500)})});
+    if(!r.ok)throw new Error("Voice backend HTTP "+r.status);
+    const blob=await r.blob();
+    await new Audio(URL.createObjectURL(blob)).play();
+    return true;
+  }
+  const voiceId={noor:AI.voiceNoor,zara:AI.voiceZara,rayan:AI.voiceRayan}[S.active];
+  if(!AI.elevenKey||!voiceId)return false;
+  const res=await fetch("https://api.elevenlabs.io/v1/text-to-speech/"+encodeURIComponent(voiceId),{
+    method:"POST",
+    headers:{"Content-Type":"application/json","xi-api-key":AI.elevenKey},
+    body:JSON.stringify({text:text.slice(0,500),model_id:"eleven_multilingual_v2"})});
+  if(!res.ok)throw new Error("ElevenLabs HTTP "+res.status);
+  const blob=await res.blob();
+  const audio=new Audio(URL.createObjectURL(blob));
+  await audio.play();
+  return true;
+}
+
+/* ============ CORE ACTIONS ============ */
+function spendEnergy(){
+  if(S.energy<=0){say("🌙 Village","You are exhausted. Sleep, and the village will dream of you — and remember.");return false;}
+  S.energy--;return true;
+}
+window.go=function(place){
+  S.place=place;
+  const here=Object.values(NPC_DEFS).find(d=>d.place===place);
+  if(here)S.active=here.id;
+  say("📍 "+PLACES[place].name,PLACES[place].text);
+  think("player moved → "+place);
+  placeChoices();render();
+};
+function placeChoices(){
+  const list=[];
+  const here=Object.values(NPC_DEFS).find(d=>d.place===S.place);
+  if(here)list.push({label:"💬 Talk to "+here.name,fn:()=>talkTo(here.id)});
+  if(S.place==="forest")list.push({label:"🌿 Gather glowing herbs (1 energy)",fn:gatherHerbs});
+  if(S.place==="well")list.push({label:"🪣 Look into the well",fn:lookWell});
+  if(S.place==="market")list.push({label:"🎁 Buy a gift — 8 gold (give to a villager, +trust)",fn:buyGift});
+  if(S.place==="market")list.push({label:"🍯 Buy honey cake — 5 gold (+2 energy, Zara +trust)",fn:buyCake});
+  list.push({label:"👀 Look around and listen",fn:()=>{
+    const rumours=["A child whispers: “The stranger helped Zara!”","Two farmers argue about the lights in the forest.",
+      "Someone hums an old song about a brass key.","A cat follows you. The village approves of cats."];
+    say("👀 Village",S.rep>=3?"People nod at you as you pass. “That's "+(S.playerName||"the traveller")+", friend of the village.”":
+      rumours[Math.floor(Math.random()*rumours.length)]);
+  }});
+  choices(list);
+}
+function gatherHerbs(){
+  if(!spendEnergy()){placeChoices();return;}
+  S.herbs++;think("player gathered herbs → "+S.herbs);
+  if(Math.random()<0.15){S.gold+=15;S.flags.goldenHerb=true;
+    setTimeout(()=>say("✨ Golden Herb!","A rare golden herb! Zara buys it on sight. +15 gold. The forest rewards patience."),700);}
+  if(S.quest===1&&S.herbs>=3){
+    say("🌿 Forest","Three glowing herbs hum softly in your bag. Zara will be delighted. Return to the market.");
+    remember("zara","gathered the herbs I asked for");
+  }else if(S.quest<1){
+    say("🌿 Forest","Glowing herbs. Pretty — but who needs them? Perhaps ask around the village first. ("+S.herbs+" gathered)");
+  }else{
+    say("🌿 Forest","You gather another herb. The forest seems to approve. ("+S.herbs+" total)");
+    if(!S.flags.sawLights){S.flags.sawLights=true;rememberAll("saw strange lights in the forest");}
+  }
+  placeChoices();
+}
+function lookWell(){
+  if(S.flags.keyKnown&&!S.flags.keyTaken){
+    S.flags.keyTaken=true;S.gold+=25;S.rep+=2;rememberAll("found the brass key and shared the treasure fairly");
+    say("🪣 The Old Well","Just as Elder Noor said — a brass key! It opens a small chest of old coins. You share half with the village. +25 gold, +2 reputation. Everyone will remember this.");
+  }else if(S.flags.keyTaken){
+    say("🪣 The Old Well","Only your reflection now, smiling back. The village remembers what you did here.");
+  }else{
+    say("🪣 The Old Well","Something glints far below, but you cannot reach it. Perhaps someone old and wise knows its story…");
+  }
+  placeChoices();
+}
+function buyGift(){
+  if(S.gold<8){say("🧑‍🌾 Zara","A gift is 8 gold, friend. Earn a little more first!");placeChoices();render();return;}
+  S.gold-=8;S.gifts=(S.gifts||0)+1;
+  say("🎁 Market","You buy a small wrapped gift. Give it to any villager from their talk choices. Gifts in bag: "+S.gifts);
+  if(typeof coinSound==="function")coinSound();
+  placeChoices();render();
+}
+function buyCake(){
+  if(S.gold<5){say("🧑‍🌾 Zara","Five gold, friend. Even my best smile cannot discount below that!");placeChoices();return;}
+  S.gold-=5;S.energy=clamp(S.energy+2,0,6);trust("zara",4,"bought honey cake");
+  remember("zara","loves my honey cake");
+  say("🧑‍🌾 Zara","Honey cake! Still warm. Eat, eat — you look like the road was long.");
+  placeChoices();
+}
+
+/* ============ TALKING TO AGENTS ============ */
+window.talkTo=function(id){
+  S.active=id;S.place=NPC_DEFS[id].place;
+  const d=NPC_DEFS[id],n=S.npcs[id];
+  if(!n.met){
+    n.met=true;if(["noor","zara","rayan"].includes(id))S.metCount++;remember(id,"met me for the first time on day "+S.day);
+    think(d.name+" first meeting → memory stored");
+    say(d.emoji+" "+d.name,"“"+fill(d.greet[0])+"”");
+    if(S.quest===0&&S.metCount>=3){
+      S.quest=1;S.rep+=1;rememberAll("met everyone in the village");
+      think("QUEST COMPLETE: A Stranger Arrives → Herbs for Zara");
+      setTimeout(()=>{say("🎯 Quest complete!","You met everyone. New quest: Zara needs 3 glowing herbs from the Whispering Forest.");render();},900);
+    }
+  }else{
+    say(d.emoji+" "+d.name,"“"+fill(d.greet[1])+"”");
+    think(d.name+" recalled "+n.memory.length+" memories about player");
+  }
+  npcChoices(id);render();
+};
+function npcChoices(id){
+  const d=NPC_DEFS[id],n=S.npcs[id],list=[];
+  list.push({label:"🤝 “I am here to help the village.”",fn:()=>{
+    if(!spendEnergy()){npcChoices(id);return;}
+    trust(id,6,"offered help");remember(id,"offered to help the village");
+    say(d.emoji+" "+d.name,id==="rayan"?"“Words are cheap, traveller. But yours sound… steady. We shall see.”":
+      id==="zara"?"“Help? Wonderful! Help is my favourite currency — after gold.”":
+      "“Then the village will help you in return. That is our oldest law.”");
+    npcChoices(id);
+  }});
+  list.push({label:"🧠 “What do you remember about me?”",fn:()=>{
+    say(d.emoji+" "+d.name,n.memory.length?
+      "“I remember: you "+n.memory.join("; you ")+". I forget nothing, "+(S.playerName||"traveller")+".”":
+      "“Only that you arrived. Give me something worth remembering.”");
+    think(d.name+" memory recall → "+n.memory.length+" facts");
+    npcChoices(id);
+  }});
+  if(id==="zara"&&S.quest===1){
+    list.push({label:"🌿 Give Zara the herbs ("+S.herbs+"/3)",fn:()=>{
+      if(S.herbs>=3){S.herbs-=3;S.gold+=20;S.quest=2;trust("zara",15,"completed herb quest");S.rep+=2;
+        rememberAll("completed Zara's herb quest");
+        say("🧑‍🌾 Zara","“Three perfect herbs! Here — 20 gold, and my trust. Oh! And Captain Rayan must hear about those forest lights. Go, quickly!”");
+        think("QUEST COMPLETE: Herbs for Zara → Lights Beyond the Trees");
+      }else say("🧑‍🌾 Zara","“I need 3 herbs from the forest, friend. You have "+S.herbs+". The glowing ones, near the fallen tree!”");
+      npcChoices(id);
+    }});
+  }
+  if(id==="rayan"&&S.quest===2){
+    list.push({label:"⚠️ “I saw strange lights in the forest.”",fn:()=>{
+      S.quest=3;trust("rayan",15,"warned about the lights");S.rep+=2;rememberAll("warned the village about the forest lights");
+      say("🛡️ Captain Rayan","“So the rumours are true. Thank you for coming straight to me, "+(S.playerName||"traveller")+". Elder Noor asked to see you. She judges character better than I judge swords.”");
+      think("QUEST COMPLETE: Lights → The Elder's Test");
+      npcChoices(id);
+    }});
+  }
+  if(id==="noor"&&S.quest===3){
+    list.push({label:"🌙 Face Elder Noor's test",fn:()=>{
+      S.quest=4;S.rep+=3;trust("noor",15,"passed the Elder's test");rememberAll("passed Elder Noor's test");
+      const avg=Math.round(Object.values(S.npcs).reduce((a,n)=>a+n.trust,0)/Object.keys(S.npcs).length);
+      say("🧕 Elder Noor","“You helped Zara, you warned Rayan, and you told us your name with an open heart. Average trust of this village in you: "+avg+"/100. You are no longer a stranger, "+(S.playerName||"child")+". You are family. 🏆”");
+      think("STORY COMPLETE · avg trust "+avg);
+      npcChoices(id);
+    }});
+  }
+  list.push({label:"🔐 Ask for a secret (needs 50 trust)",fn:()=>{
+    if(n.trust>=50){remember(id,"trusted with my secret");
+      if(id==="noor")S.flags.keyKnown=true;
+      say(d.emoji+" "+d.name,"“"+d.secret+"”");
+    }else say(d.emoji+" "+d.name,"“Secrets are earned, "+(S.playerName||"traveller")+". My trust in you is "+n.trust+"/100. Help us more, then ask again.”");
+    npcChoices(id);
+  }});
+  if((S.gifts||0)>0)list.push({label:"🎁 Give "+d.name.split(" ")[0]+" a gift ("+S.gifts+" in bag)",fn:()=>{
+    S.gifts--;trust(id,10,"gave a thoughtful gift");remember(id,"gave me a thoughtful gift");
+    say(d.emoji+" "+d.name,"“For me? Nobody gives gifts to strangers here — only to family. Thank you, "+(S.playerName||"friend")+".”");
+    if(typeof fanfare==="function")fanfare();
+    npcChoices(id);render();
+  }});
+  list.push({label:"👋 Say goodbye",fn:()=>{say(d.emoji+" "+d.name,"“Go safely. We will remember you.”");placeChoices();}});
+  choices(list);
+}
+
+/* ============ FREE-TEXT TALK (intent + memory) ============ */
+function localTalk(raw){
+  const text=raw.trim();if(!text)return;
+  const t=text.toLowerCase(),id=S.active,d=NPC_DEFS[id],n=S.npcs[id];
+  think("player said → intent analysis ("+d.name+")");
+  const nameMatch=text.match(/my name is ([A-Za-z ]{2,30})/i);
+  if(nameMatch){
+    S.playerName=nameMatch[1].trim().replace(/\b\w/g,c=>c.toUpperCase());
+    rememberAll("told us their name is "+S.playerName);trust(id,5,"shared their name");
+    say(d.emoji+" "+d.name,"“"+S.playerName+". A good name. I will remember it — we all will.”");
+  }else if(/remember|about me|who am i/.test(t)){
+    say(d.emoji+" "+d.name,n.memory.length?"“I remember: you "+n.memory.join("; you ")+".“".replace("“","”"):
+      "“We have only just met. Tell me your name, help the village — then ask me again.”");
+  }else if(/help|quest|task|work/.test(t)){
+    const q=QUESTS[Math.min(S.quest,QUESTS.length-1)];
+  const qs=$("questSteps"); if(qs) qs.innerHTML=QUESTS.map((_,i)=>
+    '<span class="qdot'+(i<S.quest?' done':i===S.quest?' now':'')+'">'+(i<S.quest?'✓':i+1)+'</span>').join('<span class="qline"></span>');
+    say(d.emoji+" "+d.name,"“"+fill(d.ask[n.trust>=45?1:0])+" Right now: "+q.text+"”");
+  }else if(/secret|key|treasure|well/.test(t)){
+    if(n.trust>=50){if(id==="noor")S.flags.keyKnown=true;remember(id,"trusted with my secret");
+      say(d.emoji+" "+d.name,"“"+d.secret+"”");}
+    else say(d.emoji+" "+d.name,"“Earn my trust first ("+n.trust+"/100), then secrets.”");
+  }else if(/thank|shukria|love|great|nice|beautiful/.test(t)){
+    trust(id,4,"kind words");remember(id,"spoke kindly to me");
+    say(d.emoji+" "+d.name,"“Kind words are remembered longest of all, "+(S.playerName||"traveller")+".”");
+  }else if(/stupid|hate|bad|fool|shut/.test(t)){
+    trust(id,-8,"rude words");remember(id,"spoke rudely to me");
+    say(d.emoji+" "+d.name,"“Careful. This village remembers rudeness too.”");
+  }else if(/hello|hi|salam|assalam/.test(t)){
+    trust(id,2,"greeted warmly");
+    say(d.emoji+" "+d.name,"“Wa alaikum assalam, "+(S.playerName||"traveller")+". Peace be on your road.”");
+  }else if(/bye|goodbye|allah hafiz/.test(t)){
+    say(d.emoji+" "+d.name,"“Allah Hafiz. Come back — we will be here, remembering.”");
+  }else{
+    remember(id,"said: “"+text.slice(0,60)+"”");
+    say(d.emoji+" "+d.name,"“"+fill(d.ask[n.trust>=45?1:0])+" I have remembered your words: “"+text.slice(0,80)+"”.”");
+  }
+  npcChoices(id);render();
+}
+async function freeTalk(raw){
+  const text=raw.trim();if(!text)return;
+  if(AI.geminiKey||AI.backendUrl||backendBase()!==null){
+    try{await llmTalk(text);return;}
+    catch(e){think("LLM error ("+e.message+") → local brain fallback");aiStatus("⚠️ Gemini failed ("+e.message+"). Local brain answered. Check key/model.");}
+  }
+  localTalk(text);
+}
+$("send").onclick=()=>{freeTalk($("talk").value);$("talk").value="";};
+$("talk").addEventListener("keydown",e=>{if(e.key==="Enter")$("send").click();});
+
+/* ============ SYSTEM BUTTONS ============ */
+$("voiceBtn").onclick=()=>{
+  voiceOn=!voiceOn;
+  $("voiceBtn").textContent=voiceOn?"🔊 Voice: On":"🔊 Voice: Off";
+  if(voiceOn)say("🔊 Voice","Voice on. Each villager has their own voice. ElevenLabs voices are ready in AI Settings.");
+  render();
+};
+const DAILY_EVENTS=[
+  {t:"🎉 Village Festival!",x:"Music, sweets and dancing in the square. Everyone is smiling. +2 reputation.",fn:()=>{S.rep+=2;}},
+  {t:"🌧️ Gentle Rain",x:"Rain fills the well and washes the paths. Amina shares warm tea. +1 energy tomorrow.",fn:()=>{S.energy=clamp(S.energy+1,0,6);}},
+  {t:"🐐 The Lost Goat",x:"You help Bilal find his lost goat before breakfast. He nods — high praise from Bilal.",fn:()=>{trust("bilal",6,"helped find the lost goat");remember("bilal","helped me find my lost goat");}},
+  {t:"🧺 Market Day",x:"Traders arrive! Zara sells your extra herbs and shares the profit. +10 gold.",fn:()=>{S.gold+=10;}},
+  {t:"🌿 Healing Morning",x:"Amina checks on you like family. The whole village feels healthier.",fn:()=>{trust("amina",6,"accepted her morning care");remember("amina","trusts my healing hands");}},
+  {t:"🛡️ Quiet Watch",x:"Captain Rayan reports a peaceful night. “Your warning kept us ready,” he says.",fn:()=>{trust("rayan",4,"kept the village ready");}}
+];
+$("sleepBtn").onclick=()=>{
+  S.day++;S.energy=6;rememberAll("slept in the village and woke on day "+S.day);
+  think("new day "+S.day+" · memories consolidated overnight");
+  const ev=DAILY_EVENTS[Math.floor(Math.random()*DAILY_EVENTS.length)];
+  ev.fn();think("daily event: "+ev.t);
+  if(S.journal)S.journal.push("Day "+S.day+" — "+ev.t);
+  say("🌅 Day "+S.day+" · "+ev.t,"You wake to birdsong. The villagers greet you by "+(S.playerName?"name — “"+S.playerName+"!”":"sight")+". "+ev.x);
+  placeChoices();render();
+};
+$("resetBtn").onclick=()=>{
+  if(confirm("Start a brand-new game? The village will forget everything.")){
+    S=freshState();localStorage.removeItem(KEY);
+    say("🌙 Village Square","A stranger arrives under the moon… Tap a villager to begin. Tip: type “My name is …” in the talk box.");
+    placeChoices();render();
+  }
+};
+
+/* ============ AI SETTINGS BUTTONS ============ */
+$("saveAi").onclick=()=>{readAiForm();fillAiForm();think("AI settings saved in this browser only");render();};
+$("clearAi").onclick=()=>{localStorage.removeItem(AI_KEY);
+  AI={backendUrl:"",geminiKey:"",geminiModel:"gemini-2.5-flash",elevenKey:"",voiceNoor:"",voiceZara:"",voiceRayan:""};
+  fillAiForm();think("AI keys cleared");render();};
+$("testAi").onclick=async()=>{
+  readAiForm();
+  if(!AI.geminiKey&&!AI.backendUrl&&backendBase()===null){aiStatus("⚠️ Add a Backend URL or Gemini key first, then Test.");return;}
+  aiStatus("🧪 Testing Gemini…");
+  try{
+    const t=await geminiGenerate('Reply only with JSON {"reply":"ok"}',"Say ok");
+    aiStatus("✅ Gemini works ("+AI.geminiModel+"): "+t.slice(0,80)+" — now talk to a villager!");
+    think("Gemini connection test OK");
+  }catch(e){aiStatus("❌ Gemini test failed: "+e.message+". Check the key and model name.");}
+  render();
+};
+fillAiForm();
+
+/* ============ CONFETTI (quest complete) ============ */
+let lastQuest=S.quest;
+function confetti(){
+  const c=$("confetti");if(!c||!c.getContext)return;
+  c.width=innerWidth;c.height=innerHeight;
+  const x=c.getContext("2d"),cols=["#ffd166","#ff5d8f","#06d6a0","#6ee7ff","#b388ff","#ff8fab"];
+  const ps=Array.from({length:130},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.4,
+    w:6+Math.random()*7,h:9+Math.random()*9,vy:2.4+Math.random()*3.4,vx:-1.6+Math.random()*3.2,
+    r:Math.random()*Math.PI,vr:-.12+Math.random()*.24,col:cols[Math.floor(Math.random()*cols.length)]}));
+  const t0=performance.now();
+  (function frame(t){
+    x.clearRect(0,0,c.width,c.height);
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
+      x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.col;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore();});
+    if(t-t0<2600)requestAnimationFrame(frame);else x.clearRect(0,0,c.width,c.height);
+  })(t0);
+}
+setInterval(()=>{if(S.quest>lastQuest){lastQuest=S.quest;confetti();}},700);
+
+/* ============ Version 1: SOUND, INTRO, MIC, DEMO, SHARE ============ */
+let soundOn=true,audioCtx=null;
+function tone(f,t=0.12,type="sine",delay=0){
+  if(!soundOn)return;
+  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain(),s=audioCtx.currentTime+delay;
+    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.14,s);
+    g.gain.exponentialRampToValueAtTime(.001,s+t);
+    o.connect(g);g.connect(audioCtx.destination);o.start(s);o.stop(s+t);
+  }catch(e){}
+}
+function coinSound(){tone(988,.1,"square");tone(1319,.16,"square",.09);}
+function fanfare(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,"triangle",i*.13));}
+if(document.addEventListener)document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("button"))tone(660,.06,"triangle");});
+setInterval(()=>{if(S.quest>=4&&!S.flags.fanfareDone){S.flags.fanfareDone=true;fanfare();}},900);
+const _sb=$("soundBtn");
+if(_sb)_sb.onclick=()=>{soundOn=!soundOn;_sb.textContent=soundOn?"🔔 Sound: On":"🔕 Sound: Off";if(soundOn)coinSound();};
+
+let typeTimer=null;
+const _origSay=say;
+say=function(speaker,text){
+  const st=$("story");
+  if(st.classList){st.classList.remove("pop");void st.offsetWidth;st.classList.add("pop");}
+  clearInterval(typeTimer);
+  st.innerHTML='<span id="speaker">'+speaker+':</span> <span id="typed"></span>';
+  const el=$("typed");let i=0;const plain=text;
+  typeTimer=setInterval(()=>{i+=2;el.textContent=plain.slice(0,i);
+    if(i>=plain.length)clearInterval(typeTimer);},14);
+  speak(text);
+};
+
+function closeIntro(){const i=$("intro");if(i)i.style.display="none";}
+const _play=$("playBtn");
+if(_play)_play.onclick=()=>{
+  const nm=($("introName").value||"").trim();
+  if(nm&&!S.playerName){S.playerName=nm.replace(/\b\w/g,c=>c.toUpperCase());
+    rememberAll("told us their name is "+S.playerName);}
+  closeIntro();coinSound();talkTo(S.active||"noor");render();
+};
+const _demo=$("demoBtn");
+if(_demo)_demo.onclick=()=>{
+  closeIntro();
+  const steps=[
+    ()=>talkTo("noor"),
+    ()=>freeTalk("My name is Muhammad. I am here to help your village."),
+    ()=>freeTalk("What do you remember about me?"),
+    ()=>talkTo("zara"),
+    ()=>go("forest"),
+    ()=>{say("🎬 Demo","That is the game: talk, remember, quest, trust. Now you play!");placeChoices();render();}
+  ];
+  steps.forEach((fn,i)=>setTimeout(fn,i*2600));
+};
+const _mic=$("micBtn");
+if(_mic)_mic.onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){say("🎤 Voice","Voice input is not supported in this browser. Please type instead.");return;}
+  const rec=new SR();rec.lang="en-US";_mic.classList.add("listening");
+  rec.onresult=e=>{const t=e.results[0][0].transcript;$("talk").value=t;freeTalk(t);};
+  rec.onend=()=>_mic.classList.remove("listening");
+  rec.onerror=()=>{_mic.classList.remove("listening");
+    say("🎤 Voice","I could not hear that. Please try again or type.");};
+  rec.start();
+};
+const _share=$("shareBtn");
+if(_share)_share.onclick=async()=>{
+  const avg=Math.round(Object.values(S.npcs).reduce((a,n)=>a+n.trust,0)/Object.keys(S.npcs).length);
+  const txt="🏡 The Village That Remembers You — Day "+S.day+", reputation "+S.rep+
+    ", average villager trust "+avg+"/100, quest stage "+(Math.min(S.quest,4)+1)+"/5. "+
+    "The villagers remember me! #UltimateAIGameHackathon #ModelNexaGameLab";
+  try{await navigator.clipboard.writeText(txt);_share.textContent="✅ Copied! Paste it anywhere";}
+  catch(e){_share.textContent=txt;}
+  coinSound();
+};
+
+/* ===== Version 1: gentle village music (generated, no files) ===== */
+let musicOn=false,musicTimer=null,musicStep=0;
+const _mb=$("musicBtn");
+if(_mb)_mb.onclick=()=>{
+  musicOn=!musicOn;
+  _mb.textContent=musicOn?"🎵 Music: On":"🎵 Music: Off";
+  if(musicOn){
+    const notes=[392,440,523,587,659,587,523,440];
+    const play=()=>{tone(notes[musicStep%notes.length],0.9,"sine");musicStep++;};
+    play();musicTimer=setInterval(play,950);
+  }else if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+};
+
+/* ============ START ============ */
+if(S.playerName||S.metCount>0){
+  say("🌙 Welcome back","The village remembers you"+(S.playerName?", "+S.playerName:"")+". Day "+S.day+". "+QUESTS[Math.min(S.quest,4)].text);
+}else{
+  say("🌙 Village Square","A stranger arrives under the moon… Tap Elder Noor to begin, and tell her your name in the talk box below.");
+}
+placeChoices();render();
+</script>
+</body>
+</html>
