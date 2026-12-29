@@ -241,7 +241,7 @@ body.largeText{font-size:19px}body.largeText #story{font-size:21px}body.largeTex
   </div>
 </details>
 
-<details class="card set"><summary>🤖 AI Settings — Gemini &amp; ElevenLabs</summary>
+<details class="card set" id="aiSettings" style="display:none"><summary>🤖 AI Settings — Gemini &amp; ElevenLabs</summary>
   <div class="inside">
     <p class="small"><b>Best way (for judges): backend.</b> Keys stay hidden on the server, judges play free with no key. Leave Backend URL empty when the game is deployed on Vercel — it finds <b>/api/chat</b> itself. Browser keys below are only for local testing.</p>
     <label>Backend URL (empty = same website)</label>
@@ -894,7 +894,7 @@ $("talk").addEventListener("keydown",e=>{if(e.key==="Enter")$("send").click();})
 $("voiceBtn").onclick=()=>{
   voiceOn=!voiceOn;
   $("voiceBtn").textContent=voiceOn?"🔊 Voice: On":"🔊 Voice: Off";
-  if(voiceOn)say("🔊 Voice","Voice on. Each villager has their own voice. ElevenLabs voices are ready in AI Settings.");
+  if(voiceOn)say("🔊 Voice","Voice on. Each villager has their own voice. ElevenLabs voices run safely from the server.");
   render();
 };
 const DAILY_EVENTS=[
@@ -928,7 +928,9 @@ $("resetBtn").onclick=()=>{
 };
 
 /* ============ AI SETTINGS BUTTONS ============ */
-$("saveAi").onclick=()=>{readAiForm();fillAiForm();think("AI settings saved in this browser only");render();};
+$("saveAi").onclick=()=>{readAiForm();fillAiForm();
+/* Public players never see key settings. Owner can open ?settings=1 for local testing. */
+try{if(new URLSearchParams(location.search).get("settings")==="1")$("aiSettings").style.display="";}catch(e){}think("AI settings saved in this browser only");render();};
 $("clearAi").onclick=()=>{localStorage.removeItem(AI_KEY);
   AI={backendUrl:"",geminiKey:"",geminiModel:"gemini-2.5-flash",elevenKey:"",voiceNoor:"",voiceZara:"",voiceRayan:"",voiceBilal:"",voiceAmina:""};
   fillAiForm();think("AI keys cleared");render();};
